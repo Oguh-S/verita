@@ -19,6 +19,16 @@ const veritaIdl = {
       { name: "systemProgram", address: "11111111111111111111111111111111" },
     ],
     args: [{ name: "amount", type: "u64" }],
+  }, {
+    name: "approveMilestone", discriminator: [145, 85, 92, 60, 50, 130, 219, 106],
+    accounts: [{ name: "reviewer", signer: true }, { name: "project" }, { name: "milestone", writable: true }], args: [],
+  }, {
+    name: "releaseFunds", discriminator: [225, 88, 91, 108, 126, 52, 2, 26],
+    accounts: [
+      { name: "caller", signer: true }, { name: "project", writable: true }, { name: "milestone", writable: true },
+      { name: "vault", writable: true }, { name: "recipient", writable: true },
+      { name: "systemProgram", address: "11111111111111111111111111111111" },
+    ], args: [],
   }],
 } as unknown as Idl;
 
@@ -39,4 +49,27 @@ export async function contributeToEscrow(project: string, amountLamports: number
   const [vault] = PublicKey.findProgramAddressSync([Buffer.from("vault"), projectKey.toBuffer()], programKey);
   const client = program as unknown as { methods: { contribute: (amount: BN) => { accounts: (accounts: Record<string, PublicKey>) => { rpc: () => Promise<string> } } } };
   return client.methods.contribute(new BN(amountLamports)).accounts({ donor, project: projectKey, receipt, vault, systemProgram: SystemProgram.programId }).rpc();
+}
+
+function milestoneAddress(project: PublicKey, milestoneId: number) {
+  const identifier = Buffer.alloc(8);
+  identifier.writeBigUInt64LE(BigInt(milestoneId));
+  return PublicKey.findProgramAddressSync([Buffer.from("milestone"), project.toBuffer(), identifier], new PublicKey(programId))[0];
+}
+
+export async function approveMilestoneOnChain(project: string, milestoneId: number) {
+  const program = getVeritaProgram();
+  const reviewer = getWalletProvider().publicKey!;
+  const projectKey = new PublicKey(project);
+  const client = program as unknown as { methods: { approveMilestone: () => { accounts: (accounts: Record<string, PublicKey>) => { rpc: () => Promise<string> } } } };
+  return client.methods.approveMilestone().accounts({ reviewer, project: projectKey, milestone: milestoneAddress(projectKey, milestoneId) }).rpc();
+}
+
+export async function releaseMilestoneFunds(project: string, milestoneId: number, recipient: string) {
+  const program = getVeritaProgram();
+  const caller = getWalletProvider().publicKey!;
+  const projectKey = new PublicKey(project);
+  const [vault] = PublicKey.findProgramAddressSync([Buffer.from("vault"), projectKey.toBuffer()], new PublicKey(programId));
+  const client = program as unknown as { methods: { releaseFunds: () => { accounts: (accounts: Record<string, PublicKey>) => { rpc: () => Promise<string> } } } };
+  return client.methods.releaseFunds().accounts({ caller, project: projectKey, milestone: milestoneAddress(projectKey, milestoneId), vault, recipient: new PublicKey(recipient), systemProgram: SystemProgram.programId }).rpc();
 }
