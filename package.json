@@ -20,6 +20,7 @@
     "@types/node": "*",
     "@types/react": "*",
     "@types/react-dom": "*",
+    "supabase": "3.4.0",
     "typescript": "*"
   }
 }
