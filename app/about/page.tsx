@@ -1,11 +1,10 @@
+import BrandLockup from "@/components/brand-lockup";
 export default function AboutPage() {
   return (
     <main>
       {/* NAVIGATION */}
       <nav className="navbar">
-        <a href="/" className="logo">
-          verita<span>.</span>
-        </a>
+        <BrandLockup className="logo" />
 
         <div className="navLinks">
           <a href="/about">About</a>
@@ -214,9 +213,7 @@ export default function AboutPage() {
       <footer className="footer">
         <div className="footerMain">
           <div>
-            <a href="/" className="logo footerLogo">
-              verita<span>.</span>
-            </a>
+            <BrandLockup className="logo footerLogo" />
 
             <p>
               Funding good ideas.<br />

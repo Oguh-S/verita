@@ -1,4 +1,5 @@
 "use client";
+import BrandLockup from "@/components/brand-lockup";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -28,9 +29,7 @@ export default function LoginPage() {
   return (
     <main className="authPage">
       <section className="authVisual">
-        <Link href="/" className="authLogo">
-          verita<span>.</span>
-        </Link>
+        <BrandLockup className="authLogo" />
 
         <div className="authVisualContent">
           <span className="authEyebrow">FUNDING WITH PURPOSE</span>
@@ -52,9 +51,7 @@ export default function LoginPage() {
 
       <section className="authFormSection">
         <div className="authFormWrapper">
-          <Link href="/" className="authMobileLogo">
-            verita<span>.</span>
-          </Link>
+          <BrandLockup className="authMobileLogo" />
 
           <span className="authEyebrow">WELCOME BACK</span>
 
@@ -119,7 +116,7 @@ export default function LoginPage() {
           </p>
 
           <p className="authSwitch">
-            Verita team member? <Link href="/admin/login">Admin login</Link>
+            Reviewer? <Link href="/reviewer/login">Reviewer login</Link><br />Verita team member? <Link href="/admin/login">Admin login</Link>
           </p>
 
           <p className="authDisclaimer">

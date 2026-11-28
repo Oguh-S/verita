@@ -1,3 +1,4 @@
+import BrandLockup from "@/components/brand-lockup";
 import Link from "next/link";
 
 const transactions = [
@@ -23,9 +24,7 @@ export default function TransparencyPage() {
   return (
     <main className="transparencyPage">
       <nav className="transparencyNav">
-        <Link href="/" className="dashboardLogo">
-          verita<span>.</span>
-        </Link>
+        <BrandLockup className="dashboardLogo" />
 
         <div className="transparencyNavLinks">
           <Link href="/">Home</Link>
@@ -252,9 +251,7 @@ export default function TransparencyPage() {
       </section>
 
       <footer className="transparencyFooter">
-        <Link href="/" className="dashboardLogo">
-          verita<span>.</span>
-        </Link>
+        <BrandLockup className="dashboardLogo" />
         <span>© 2026 Verita. Funding with purpose.</span>
         <Link href="/about">About Verita</Link>
       </footer>

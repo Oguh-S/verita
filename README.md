@@ -9,6 +9,13 @@ Verita is a community funding application with a Next.js frontend and a Solana A
 3. Run `npm run dev`.
 4. Build the Anchor program with `anchor build`; keep its generated IDL synchronized with `app/lib/anchor.ts` before deploying. Configure the devnet program ID in `NEXT_PUBLIC_VERITA_PROGRAM_ID`.
 
+## Accounts, profiles, and testing
+
+- Sign in at /login; reviewers have a dedicated /reviewer/login entry. Administrators can invite up to three reviewer accounts from Dashboard → Manage Reviewers. Supabase Auth sends the invitation; reviewers then use the reviewer login page.
+- Profile & Settings lets each signed-in user update their name, request an email change, change their password, review the current browser session, sign out other sessions, and connect a Phantom wallet.
+- The dashboard loads role-specific account totals from Supabase rather than showing demo figures.
+- Solana browser and server requests are restricted to Devnet. The app ignores an RPC URL that is not a Devnet HTTPS endpoint and falls back to the public Devnet RPC. Use Devnet SOL only; request it from the [Solana Devnet faucet](https://faucet.solana.com/). No mainnet deployment or transaction flow is enabled.
+
 ## Security and live-deployment notes
 
 - The browser uses only the Supabase publishable key. Never expose a Supabase service-role key, Gemini key, Firecrawl key, or Solana private key. The AI endpoint uses the service-role key only after authenticating the caller and checking project access, to save the generated report without opening client-side assessment inserts.
@@ -21,4 +28,4 @@ Verita is a community funding application with a Next.js frontend and a Solana A
 - Creators can submit milestone progress notes and private evidence. Reviewers can approve on-chain; the server records only confirmed approval instructions. After two different reviewers have approved, a reviewer can request the contract release; the server verifies the release accounts and signature before marking the milestone released.
 - The Anchor program must be built, tested, deployed to Devnet, and initialized with the administrator/reviewer set. Keep its generated IDL synchronized with `app/lib/anchor.ts`; the current frontend IDL is a hand-maintained subset and is not sufficient for every program instruction.
 - **Do not deploy the current Anchor program to a public cluster until `initialize_config` is bound to the upgrade authority or another preconfigured bootstrap authority.** In the current source, the first caller can choose the administrator and reviewers, and the existing LiteSVM test uses an arbitrary signer.
-- Reviewer/admin profiles must be provisioned through trusted Supabase administration. Public signup accepts only creator or donor roles.
+- Administrator profiles must be provisioned through trusted Supabase administration. Public signup accepts only creator or donor roles; reviewer access is granted only by the authenticated admin invitation endpoint.

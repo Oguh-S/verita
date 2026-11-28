@@ -1,3 +1,4 @@
+import BrandLockup from "@/components/brand-lockup";
 import Link from "next/link";
 import { getTrustedSupabaseServerClient } from "@/lib/supabase-server";
 
@@ -102,9 +103,7 @@ export default async function ProjectsPage() {
   return (
     <main>
       <nav className="navbar">
-        <Link href="/" className="logo">
-          verita<span>.</span>
-        </Link>
+        <BrandLockup className="logo" />
 
         <div className="navLinks">
           <Link href="/about">About</Link>

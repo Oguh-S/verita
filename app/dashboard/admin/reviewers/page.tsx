@@ -1,341 +1,77 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { supabase } from "@/lib/supabase";
 
-interface Reviewer {
-  id: number;
-  name: string;
-  email: string;
-  wallet: string;
-  assigned: number;
-  completed: number;
-  pending: number;
-}
-
-const initialReviewers: Reviewer[] = [
-  {
-    id: 1,
-    name: "Reviewer One",
-    email: "reviewer1@verita.demo",
-    wallet: "6JNJAP...jxRA",
-    assigned: 3,
-    completed: 4,
-    pending: 2,
-  },
-  {
-    id: 2,
-    name: "Reviewer Two",
-    email: "reviewer2@verita.demo",
-    wallet: "AWiB3Q...5ctHB",
-    assigned: 2,
-    completed: 3,
-    pending: 1,
-  },
-  {
-    id: 3,
-    name: "Reviewer Three",
-    email: "reviewer3@verita.demo",
-    wallet: "3SMLVH...biDm",
-    assigned: 1,
-    completed: 2,
-    pending: 0,
-  },
-];
+type Reviewer = { id: string; full_name: string | null; email: string; wallet_address: string | null; created_at: string };
 
 export default function AdminReviewersPage() {
-  const [reviewers, setReviewers] =
-    useState<Reviewer[]>(initialReviewers);
-
-  const [showForm, setShowForm] = useState(false);
+  const [reviewers, setReviewers] = useState<Reviewer[]>([]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [wallet, setWallet] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [reload, setReload] = useState(0);
 
-  const totalAssigned = reviewers.reduce(
-    (total, reviewer) => total + reviewer.assigned,
-    0
-  );
+  const getToken = useCallback(async () => {
+    const { data } = await supabase?.auth.getSession() || { data: { session: null } };
+    return data.session?.access_token || "";
+  }, []);
 
-  const totalCompleted = reviewers.reduce(
-    (total, reviewer) => total + reviewer.completed,
-    0
-  );
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!supabase) { setErrorMessage("Supabase is not configured."); setLoading(false); return; }
+      const token = await getToken();
+      const response = await fetch("/api/admin/reviewers", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+      const result = await response.json();
+      if (!active) return;
+      if (!response.ok) setErrorMessage(result.error || "Unable to load reviewer accounts.");
+      else setReviewers(result.reviewers || []);
+      setLoading(false);
+    }
+    void load();
+    return () => { active = false; };
+  }, [getToken, reload]);
 
-  const totalPending = reviewers.reduce(
-    (total, reviewer) => total + reviewer.pending,
-    0
-  );
-
-  function handleAddReviewer(event: React.FormEvent<HTMLFormElement>) {
+  async function inviteReviewer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (reviewers.length >= 3) {
-      setMessage("Verita allows a maximum of 3 active reviewers.");
-      return;
+    if (!supabase) return;
+    setSubmitting(true); setMessage(""); setErrorMessage("");
+    const token = await getToken();
+    const response = await fetch("/api/admin/reviewers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ fullName: name.trim(), email: email.trim() }),
+    });
+    const result = await response.json();
+    if (!response.ok) setErrorMessage(result.error || "The reviewer invitation could not be sent.");
+    else {
+      setMessage(`Invitation sent to ${result.email}. They can create a password and sign in at /reviewer/login.`);
+      setName(""); setEmail(""); setReload((value) => value + 1);
     }
-    const normalizedEmail = email.trim().toLowerCase();
-    const normalizedWallet = wallet.trim();
-
-    const duplicate = reviewers.some(
-      (reviewer) =>
-        reviewer.email.toLowerCase() === normalizedEmail ||
-        reviewer.wallet.toLowerCase() === normalizedWallet.toLowerCase()
-    );
-
-    if (duplicate) {
-      setMessage("This email or wallet address is already registered.");
-      return;
-    }
-
-    const newReviewer: Reviewer = {
-      id: Date.now(),
-      name: name.trim(),
-      email: normalizedEmail,
-      wallet: normalizedWallet,
-      assigned: 0,
-      completed: 0,
-      pending: 0,
-    };
-
-    setReviewers((previous) => [...previous, newReviewer]);
-
-    setName("");
-    setEmail("");
-    setWallet("");
-    setMessage("Reviewer added successfully.");
-    setShowForm(false);
-  }
-
-  function handleRemoveReviewer(reviewer: Reviewer) {
-    const confirmed = window.confirm(
-      `Are you sure you want to remove ${reviewer.name} from the reviewer directory?`
-    );
-
-    if (!confirmed) return;
-
-    setReviewers((previous) =>
-      previous.filter((item) => item.id !== reviewer.id)
-    );
-
-    setMessage(`${reviewer.name} has been removed from the directory.`);
+    setSubmitting(false);
   }
 
   return (
     <div className="dashboardContent">
-      <section className="dashboardWelcome">
-        <div>
-          <span className="dashboardEyebrow">
-            PLATFORM MANAGEMENT
-          </span>
-          <h1>Manage Reviewers</h1>
-          <p>
-            Add authorised reviewers, monitor assignments and
-            oversee milestone verification activity.
-          </p>
-          <small>Development preview · Changes are temporary</small>
-        </div>
-
-        <button
-          type="button"
-          className="adminAddReviewerButton"
-          onClick={() => {
-            setShowForm(!showForm);
-            setMessage("");
-          }}
-          disabled={reviewers.length >= 3 && !showForm}
-        >
-          {showForm ? "Close form" : "+ Add Reviewer"}
-        </button>
+      <section className="dashboardWelcome"><div><span className="dashboardEyebrow">PLATFORM TEAM</span><h1>Manage reviewers</h1><p>Invite reviewer accounts and check which Devnet wallets they have connected.</p></div></section>
+      {(message || errorMessage) && <p className={errorMessage ? "profileFeedback profileError" : "profileFeedback"} role={errorMessage ? "alert" : "status"}>{errorMessage || message}</p>}
+      <section className="profileSection">
+        <div className="profileSectionHeading"><div><h2>Reviewer accounts <span className="reviewerCount">{reviewers.length}/3</span></h2><p>Invitations are sent through Supabase Auth. Reviewer accounts cannot be self-assigned.</p></div></div>
+        <form className="reviewerInviteForm" onSubmit={inviteReviewer}>
+          <label className="profileField"><span>Reviewer name</span><input value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={120} required /></label>
+          <label className="profileField"><span>Email address</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
+          <button type="submit" className="dashboardPrimaryButton" disabled={submitting || reviewers.length >= 3}>{submitting ? "Sending invite..." : "Invite reviewer"}</button>
+        </form>
+        {reviewers.length >= 3 && <p className="profileHelper">The on-chain program supports three reviewer addresses. Remove or replace a reviewer before inviting another.</p>}
       </section>
-
-      {message && (
-        <div className="adminFeedbackMessage" role="status">
-          {message}
-        </div>
-      )}
-
-      {showForm && (
-        <section className="dashboardPanel adminManagementPanel">
-          <div className="dashboardPanelHeading">
-            <div>
-              <span className="dashboardEyebrow">
-                REVIEWER REGISTRATION
-              </span>
-              <h2>Add a new reviewer</h2>
-            </div>
-          </div>
-
-          <form
-            className="adminReviewerForm"
-            onSubmit={handleAddReviewer}
-          >
-            <div className="adminFormGrid">
-              <label>
-                Full name
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="Enter reviewer's name"
-                  required
-                />
-              </label>
-
-              <label>
-                Email address
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="reviewer@example.com"
-                  required
-                />
-              </label>
-
-              <label className="adminWalletField">
-                Solana wallet address
-                <input
-                  type="text"
-                  value={wallet}
-                  onChange={(event) => setWallet(event.target.value)}
-                  placeholder="Enter Solana public wallet address"
-                  minLength={32}
-                  maxLength={44}
-                  pattern="[1-9A-HJ-NP-Za-km-z]{32,44}"
-                  title="Enter a valid Solana wallet address."
-                  required
-                />
-              </label>
-            </div>
-
-            <div className="adminFormActions">
-              <button type="button" onClick={() => setShowForm(false)}>
-                Cancel
-              </button>
-
-              <button type="submit" className="adminSubmitButton">
-                Add Reviewer
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      <section className="dashboardStats">
-        <article className="dashboardStatCard statLime">
-          <div className="statIcon">✓</div>
-          <span>Active Reviewers</span>
-          <strong>{reviewers.length.toString().padStart(2, "0")}</strong>
-          <small>Currently in directory</small>
-        </article>
-
-        <article className="dashboardStatCard statGold">
-          <div className="statIcon">▣</div>
-          <span>Assigned Projects</span>
-          <strong>{totalAssigned.toString().padStart(2, "0")}</strong>
-          <small>Across the reviewer team</small>
-        </article>
-
-        <article className="dashboardStatCard statNavy">
-          <div className="statIcon">◷</div>
-          <span>Pending Reviews</span>
-          <strong>{totalPending.toString().padStart(2, "0")}</strong>
-          <small>Awaiting reviewer action</small>
-        </article>
-
-        <article className="dashboardStatCard statCoral">
-          <div className="statIcon">✓</div>
-          <span>Completed Reviews</span>
-          <strong>{totalCompleted.toString().padStart(2, "0")}</strong>
-          <small>Recorded assessments</small>
-        </article>
-      </section>
-
-      <section className="dashboardPanel adminManagementPanel">
-        <div className="dashboardPanelHeading">
-          <div>
-            <span className="dashboardEyebrow">
-              REVIEWER DIRECTORY
-            </span>
-            <h2>Authorised reviewers</h2>
-          </div>
-
-          <span className="adminUserCount">
-            {reviewers.length} reviewers
-          </span>
-        </div>
-
-        <div className="adminTableWrapper">
-          <table className="adminManagementTable">
-            <thead>
-              <tr>
-                <th>Reviewer</th>
-                <th>Assigned</th>
-                <th>Completed</th>
-                <th>Pending</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {reviewers.map((reviewer) => (
-                <tr key={reviewer.id}>
-                  <td>
-                    <div className="adminUserIdentity">
-                      <strong>{reviewer.name}</strong>
-                      <small>{reviewer.email}</small>
-                      <small>{reviewer.wallet}</small>
-                    </div>
-                  </td>
-
-                  <td>{reviewer.assigned}</td>
-                  <td>{reviewer.completed}</td>
-                  <td>{reviewer.pending}</td>
-
-                  <td>
-                    <span className="adminStatus contributionConfirmed">
-                      Active
-                    </span>
-                  </td>
-
-                  <td>
-                    <button
-                      type="button"
-                      className="adminRemoveButton"
-                      onClick={() => handleRemoveReviewer(reviewer)}
-                    >
-                      Remove
-                    </button>
-                  </td>
-                </tr>
-              ))}
-
-              {reviewers.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="adminEmptyState">
-                    No reviewers have been added yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="dashboardPanel adminReviewerNotice">
-        <span className="dashboardEyebrow">
-          REVIEW GOVERNANCE
-        </span>
-
-        <h2>Independent reviews. Accountable releases.</h2>
-
-        <p>
-          Verita uses a two-out-of-three reviewer approval threshold
-          for milestone fund releases. Reviewer decisions help ensure
-          that project funds are released responsibly.
-        </p>
+      <section className="profileSection">
+        <div className="profileSectionHeading"><div><h2>Current reviewers</h2><p>Account and wallet information comes from Supabase.</p></div><Link href="/reviewer/login" className="reviewerLoginLink">Reviewer login ↗</Link></div>
+        {loading ? <p role="status">Loading reviewer accounts...</p> : reviewers.length ? <div className="reviewerAccountList">{reviewers.map((reviewer) => <article className="reviewerAccountCard" key={reviewer.id}><div className="profileAvatar">{(reviewer.full_name || reviewer.email || "R").slice(0, 1).toUpperCase()}</div><div className="reviewerAccountInfo"><strong>{reviewer.full_name || "Reviewer"}</strong><span>{reviewer.email}</span><small>Wallet: {reviewer.wallet_address || "Not connected"}</small></div><time dateTime={reviewer.created_at}>Added {new Date(reviewer.created_at).toLocaleDateString()}</time></article>)}</div> : <div className="adminEmptyState">No reviewer accounts yet. Invite your first reviewer above.</div>}
       </section>
     </div>
   );

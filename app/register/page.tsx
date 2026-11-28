@@ -1,5 +1,6 @@
-
 "use client";
+import BrandLockup from "@/components/brand-lockup";
+
 
 import { useState } from "react";
 import Link from "next/link";
@@ -30,9 +31,7 @@ export default function RegisterPage() {
   return (
     <main className="authPage">
       <section className="authVisual">
-        <Link href="/" className="authLogo">
-          verita<span>.</span>
-        </Link>
+        <BrandLockup className="authLogo" />
 
         <div className="authVisualContent">
           <span className="authEyebrow">BE PART OF THE CHANGE</span>
@@ -54,9 +53,7 @@ export default function RegisterPage() {
 
       <section className="authFormSection registerFormSection">
         <div className="authFormWrapper">
-          <Link href="/" className="authMobileLogo">
-            verita<span>.</span>
-          </Link>
+          <BrandLockup className="authMobileLogo" />
 
           <span className="authEyebrow">CREATE YOUR ACCOUNT</span>
 
