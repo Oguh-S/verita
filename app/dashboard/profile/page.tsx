@@ -1,6 +1,26 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
+import { connectWallet } from "@/lib/solana";
+import { supabase } from "@/lib/supabase";
 
 export default function ProfilePage() {
+  const [wallet, setWallet] = useState("");
+  const [message, setMessage] = useState("");
+
+  async function handleConnectWallet() {
+    try {
+      const address = await connectWallet();
+      setWallet(address);
+      if (supabase) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) await supabase.from("profiles").update({ wallet_address: address }).eq("id", user.id);
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Wallet connection failed.");
+    }
+  }
   return (
     <div className="dashboardContent">
       <section className="dashboardWelcome">
@@ -69,16 +89,18 @@ export default function ProfilePage() {
 
           <div className="profileWalletInfo">
             <strong>Solana wallet</strong>
-            <span>No wallet connected</span>
+            <span>{wallet || "No wallet connected"}</span>
           </div>
 
-          <span className="walletDisconnected">Not connected</span>
+          <button type="button" className="dashboardSecondaryButton" onClick={handleConnectWallet}>
+            {wallet ? "Connected" : "Connect Phantom"}
+          </button>
         </div>
 
         <p className="profileHelper">
-          Wallet connection will be available when blockchain
-          authentication is integrated.
+          Wallet signatures are requested only by Phantom. Verita never receives private keys.
         </p>
+        {message && <p className="newProjectMessage">{message}</p>}
       </section>
 
       <section className="profileSection">

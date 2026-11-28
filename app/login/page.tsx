@@ -2,9 +2,29 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const router = useRouter();
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return setMessage("Supabase is not configured yet. Add the public keys to .env.local.");
+    const formData = new FormData(event.currentTarget);
+    setSubmitting(true);
+    setMessage("");
+    const { error } = await supabase.auth.signInWithPassword({
+      email: String(formData.get("email")),
+      password: String(formData.get("password")),
+    });
+    setSubmitting(false);
+    if (error) return setMessage(error.message);
+    router.push("/dashboard");
+  }
   return (
     <main className="authPage">
       <section className="authVisual">
@@ -44,11 +64,12 @@ export default function LoginPage() {
             Welcome back! Enter your details to access your account.
           </p>
 
-          <form className="authForm">
+          <form className="authForm" onSubmit={handleSubmit}>
             <div className="authField">
               <label htmlFor="email">Email address</label>
               <input
                 id="email"
+                name="email"
                 type="email"
                 placeholder="you@example.com"
                 required
@@ -64,6 +85,7 @@ export default function LoginPage() {
               <div className="authPasswordInput">
                 <input
                   id="password"
+                  name="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   required
@@ -85,8 +107,9 @@ export default function LoginPage() {
               <span>Remember me</span>
             </label>
 
-            <button type="button" className="authSubmit">
-              Log in
+            {message && <p className="newProjectMessage">{message}</p>}
+            <button type="submit" className="authSubmit" disabled={submitting}>
+              {submitting ? "Logging in…" : "Log in"}
             </button>
           </form>
 

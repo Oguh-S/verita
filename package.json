@@ -9,7 +9,9 @@
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.1",
+    "@coral-xyz/anchor": "^0.32.1",
     "@solana/web3.js": "^1.99.0",
+    "@supabase/supabase-js": "^2.119.2",
     "next": "*",
     "react": "*",
     "react-dom": "*"

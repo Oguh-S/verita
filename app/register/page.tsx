@@ -3,10 +3,29 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { supabase } from "@/lib/supabase";
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return setMessage("Supabase is not configured yet. Add the public keys to .env.local.");
+    const formData = new FormData(event.currentTarget);
+    const password = String(formData.get("password"));
+    if (password !== String(formData.get("confirmPassword"))) return setMessage("Passwords do not match.");
+    setSubmitting(true);
+    setMessage("");
+    const { data, error } = await supabase.auth.signUp({
+      email: String(formData.get("email")), password,
+      options: { data: { full_name: String(formData.get("fullname")), role: String(formData.get("role")) } },
+    });
+    setSubmitting(false);
+    setMessage(error ? error.message : "Check your email to confirm your account, then log in.");
+  }
 
   return (
     <main className="authPage">
@@ -47,7 +66,7 @@ export default function RegisterPage() {
             Create an account and become part of a community driving change.
           </p>
 
-          <form className="authForm registerForm">
+          <form className="authForm registerForm" onSubmit={handleSubmit}>
             <div className="authField">
               <label htmlFor="fullname">Full name</label>
               <input
@@ -152,8 +171,9 @@ export default function RegisterPage() {
               </span>
             </label>
 
-            <button type="button" className="authSubmit">
-              Create Account
+            {message && <p className="newProjectMessage">{message}</p>}
+            <button type="submit" className="authSubmit" disabled={submitting}>
+              {submitting ? "Creating account…" : "Create Account"}
             </button>
           </form>
 

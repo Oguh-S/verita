@@ -1,13 +1,6 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
 import { DashboardRoleProvider } from "./dashboard/role-context";
 import "./globals.css";
-
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700", "900"],
-  variable: "--font-roboto",
-});
 
 export const metadata: Metadata = {
   title: "Verita | Transparent Community Funding",
@@ -22,7 +15,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={roboto.className}>
+      <body>
         <DashboardRoleProvider>
           {children}
         </DashboardRoleProvider>

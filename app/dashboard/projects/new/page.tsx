@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 
 type Milestone = {
   title: string;
@@ -17,6 +19,8 @@ export default function NewProjectPage() {
   ]);
 
   const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const router = useRouter();
 
   function updateMilestone(
     index: number,
@@ -43,11 +47,42 @@ export default function NewProjectPage() {
     );
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setMessage(
-      "Your project form is ready. Project submission will be enabled when the backend is connected."
-    );
+    if (!supabase) return setMessage("Supabase is not configured yet. Add the public keys to .env.local.");
+    const form = new FormData(event.currentTarget);
+    const goal = Number(form.get("goal"));
+    const milestoneTotal = milestones.reduce((total, milestone) => total + Number(milestone.amount), 0);
+    if (Math.abs(milestoneTotal - goal) > 0.000000001) return setMessage("Milestone allocations must add up exactly to the funding goal.");
+    setSubmitting(true);
+    setMessage("");
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setSubmitting(false);
+      return setMessage("Please log in before submitting a project.");
+    }
+    const { data: project, error } = await supabase.from("projects").insert({
+      creator_id: user.id,
+      title: String(form.get("title")), category: String(form.get("category")),
+      short_description: String(form.get("shortDescription")), description: String(form.get("description")),
+      location: String(form.get("location")), image_url: String(form.get("image")) || null,
+      funding_goal_lamports: Math.round(goal * 1_000_000_000), recipient_wallet: String(form.get("recipient")),
+    }).select("id").single();
+    if (error || !project) {
+      setSubmitting(false);
+      return setMessage(error?.message || "Unable to create the project.");
+    }
+    const { error: milestoneError } = await supabase.from("milestones").insert(milestones.map((milestone, index) => ({
+      project_id: project.id, sequence: index + 1, title: milestone.title, description: milestone.description,
+      amount_lamports: Math.round(Number(milestone.amount) * 1_000_000_000),
+    })));
+    const evidenceUrl = String(form.get("evidence"));
+    const { error: evidenceError } = evidenceUrl ? await supabase.from("evidence").insert({
+      project_id: project.id, submitted_by: user.id, kind: "url", source_url: evidenceUrl,
+    }) : { error: null };
+    setSubmitting(false);
+    if (milestoneError || evidenceError) return setMessage(milestoneError?.message || evidenceError?.message || "Some project details could not be saved.");
+    router.push("/dashboard/projects");
   }
 
   return (
@@ -315,8 +350,8 @@ export default function NewProjectPage() {
           >
             Cancel
           </Link>
-          <button type="submit" className="dashboardPrimaryButton">
-            Submit project for review →
+          <button type="submit" className="dashboardPrimaryButton" disabled={submitting}>
+            {submitting ? "Submitting…" : "Submit project for review →"}
           </button>
         </div>
       </form>
