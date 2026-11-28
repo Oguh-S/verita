@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { use, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import LiveProjectReview from "./live-review";
 
 const projects = {
   "2": {
@@ -146,14 +147,7 @@ const backLabel = fromAssessments
     setSubmitted(true);
   };
 
-  if (!project) {
-    return (
-      <div className="dashboardContent">
-        <h1>Review not found</h1>
-        <Link href={backHref}>{backLabel}</Link>
-      </div>
-    );
-  }
+  if (!project) return <LiveProjectReview projectId={id} />;
 
   const findings = [
     {

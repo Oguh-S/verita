@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getPublicSupabaseServerClient } from "@/lib/supabase-server";
+import { getTrustedSupabaseServerClient } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
 
@@ -79,10 +79,10 @@ const projects = [
 ];
 
 export default async function ProjectsPage() {
-  const supabase = getPublicSupabaseServerClient();
+  const supabase = getTrustedSupabaseServerClient();
   const { data: liveRows, error } = supabase
     ? await supabase.from("projects")
-      .select("id,title,category,short_description,image_url,funding_goal_lamports")
+      .select("id,title,category,short_description,image_url,funding_goal_lamports,contributions(amount_lamports,verified_at)")
       .in("status", ["approved", "funding", "funded", "completed"])
       .order("created_at", { ascending: false })
     : { data: null, error: null };
@@ -93,6 +93,7 @@ export default async function ProjectsPage() {
       category: project.category,
       description: project.short_description,
       goal: `${(Number(project.funding_goal_lamports) / 1_000_000_000).toLocaleString()} SOL`,
+      raised: `${((project.contributions || []).filter((item: { verified_at: string | null }) => item.verified_at).reduce((total: number, item: { amount_lamports: number }) => total + Number(item.amount_lamports), 0) / 1_000_000_000).toLocaleString()} SOL`,
       image: project.image_url || "https://images.unsplash.com/photo-1538300342682-cf57afb97285?auto=format&fit=crop&w=700&q=80",
       live: true as const,
     }))
@@ -152,7 +153,7 @@ export default async function ProjectsPage() {
 
                 {"live" in project && project.live ? (
                   <div className="projectFunding">
-                    <strong>On-chain total pending sync</strong>
+                    <strong>{project.raised} verified</strong>
                     <span>{project.goal} goal</span>
                   </div>
                 ) : (
