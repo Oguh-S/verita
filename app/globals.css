@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800;900&display=swap");
+
 :root {
   --lime: #91ce4b;
   --lime-dark: #75ad35;
@@ -30,7 +32,7 @@ html {
 body {
   background: var(--ivory);
   color: var(--ink);
-  font-family: inherit;
+  font-family: "Roboto", Arial, sans-serif;
   font-size: 17px;
   line-height: 1.7;
   letter-spacing: normal;
