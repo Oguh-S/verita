@@ -118,11 +118,7 @@ export default function LoginPage() {
             <Link href="/register">Create an account</Link>
           </p>
 
-          <p className="authSwitch">
-            Verita team member? <Link href="/admin/login">Admin login</Link>
-          </p>
-
-          <p className="authDisclaimer">
+          <p className="authSwitch">\n            Verita team member? <Link href="/admin/login">Admin login</Link>\n          </p>\n\n          <p className="authDisclaimer">
             By continuing, you agree to Verita's Terms of Service and Privacy
             Policy.
           </p>
@@ -131,4 +127,3 @@ export default function LoginPage() {
     </main>
   );
 }
-
