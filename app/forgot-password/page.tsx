@@ -1,3 +1,4 @@
+import BrandMark from "@/components/brand-mark";
 import Link from "next/link";
 
 export default function ForgotPasswordPage() {
@@ -5,7 +6,7 @@ export default function ForgotPasswordPage() {
     <main className="authPage">
       <section className="authVisual">
         <Link href="/" className="authLogo">
-          verita<span>.</span>
+          <BrandMark /><span className="brandWord">verita<span>.</span></span>
         </Link>
 
         <div className="authVisualContent">
@@ -29,7 +30,7 @@ export default function ForgotPasswordPage() {
       <section className="authFormSection">
         <div className="authFormWrapper">
           <Link href="/" className="authMobileLogo">
-            verita<span>.</span>
+            <BrandMark /><span className="brandWord">verita<span>.</span></span>
           </Link>
 
           <span className="authEyebrow">ACCOUNT RECOVERY</span>
