@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { connectWallet } from "@/lib/solana";
+import { connectAndBindWallet } from "@/lib/solana";
 import { contributeToEscrow } from "@/lib/anchor";
+import { supabase } from "@/lib/supabase";
 
-export default function ContributeForm({ projectAddress }: { projectAddress: string }) {
+export default function ContributeForm({ projectId, projectAddress }: { projectId: string; projectAddress: string }) {
   const [amount, setAmount] = useState("0.1");
   const [message, setMessage] = useState("");
   const [signature, setSignature] = useState("");
@@ -23,10 +24,20 @@ export default function ContributeForm({ projectAddress }: { projectAddress: str
     setMessage("");
     setSignature("");
     try {
-      await connectWallet();
+      await connectAndBindWallet();
       const tx = await contributeToEscrow(projectAddress, lamports.toString());
       setSignature(tx);
-      setMessage("Contribution confirmed on Solana Devnet.");
+      if (!supabase) throw new Error("The wallet transaction was sent, but contribution recording is unavailable because Supabase is not configured.");
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("The wallet transaction was sent. Sign in to verify and record your contribution.");
+      const response = await fetch("/api/contributions/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ projectId, signature: tx }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Transaction sent, but its database record could not be verified.");
+      setMessage("Contribution confirmed on Solana and independently verified for the project record.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The contribution could not be sent.");
     } finally {

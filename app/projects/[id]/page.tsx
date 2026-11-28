@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getPublicSupabaseServerClient } from "@/lib/supabase-server";
+import { getTrustedSupabaseServerClient } from "@/lib/supabase-server";
 import ContributeForm from "./contribute-form";
 
 type LiveProject = {
@@ -14,14 +14,15 @@ type LiveProject = {
   recipient_wallet: string;
   status: string;
   on_chain_address: string | null;
-  milestones: Array<{ sequence: number; title: string; amount_lamports: number; status: string }>;
+  milestones: Array<{ sequence: number; title: string; amount_lamports: number; status: string; release_signature: string | null }>;
+  contributions: Array<{ amount_lamports: number; verified_at: string | null }>;
 };
 
 async function getLiveProject(id: string) {
-  const supabase = getPublicSupabaseServerClient();
+  const supabase = getTrustedSupabaseServerClient();
   if (!supabase) return null;
   const { data } = await supabase.from("projects")
-    .select("id,title,category,short_description,description,location,image_url,funding_goal_lamports,recipient_wallet,status,on_chain_address,milestones(sequence,title,amount_lamports,status)")
+    .select("id,title,category,short_description,description,location,image_url,funding_goal_lamports,recipient_wallet,status,on_chain_address,milestones(sequence,title,amount_lamports,status,release_signature),contributions(amount_lamports,verified_at)")
     .eq("id", id)
     .in("status", ["approved", "funding", "funded", "completed"])
     .maybeSingle();
@@ -29,12 +30,13 @@ async function getLiveProject(id: string) {
 
   const project = data as unknown as LiveProject;
   return {
+    id: project.id,
     title: project.title,
     category: project.category,
     status: project.status.replaceAll("_", " "),
     description: project.description,
     goal: Number(project.funding_goal_lamports) / 1_000_000_000,
-    raised: 0,
+    raised: project.contributions.filter((item) => item.verified_at).reduce((total, item) => total + Number(item.amount_lamports), 0) / 1_000_000_000,
     released: 0,
     escrowBalance: 0,
     recipient: project.recipient_wallet,
@@ -45,6 +47,7 @@ async function getLiveProject(id: string) {
       title: milestone.title,
       amount: `${(Number(milestone.amount_lamports) / 1_000_000_000).toLocaleString()} SOL`,
       status: milestone.status.replaceAll("_", " "),
+      releaseSignature: milestone.release_signature,
     })),
     onChainAddress: project.on_chain_address,
     isFundraising: project.status === "funding",
@@ -291,6 +294,7 @@ export default async function ProjectDetailsPage({
   const onChainAddress = "onChainAddress" in project && typeof project.onChainAddress === "string"
     ? project.onChainAddress
     : null;
+  const liveProjectId = "id" in project && typeof project.id === "string" ? project.id : null;
 
   const progress = Math.min(
     (project.raised / project.goal) * 100,
@@ -400,6 +404,7 @@ export default async function ProjectDetailsPage({
                   >
                     {milestone.status}
                   </span>
+                  {milestone.status.toLowerCase() === "released" && "releaseSignature" in milestone && milestone.releaseSignature ? <a href={`https://explorer.solana.com/tx/${milestone.releaseSignature}?cluster=devnet`} target="_blank" rel="noreferrer">Verify release ↗</a> : null}
                 </div>
               ))}
             </div>
@@ -465,8 +470,8 @@ export default async function ProjectDetailsPage({
                 <h3>Contribute with Phantom</h3>
               </div>
             </div>
-            {onChainAddress && "isFundraising" in project && project.isFundraising ? (
-              <ContributeForm projectAddress={onChainAddress} />
+            {onChainAddress && liveProjectId && "isFundraising" in project && project.isFundraising ? (
+              <ContributeForm projectId={liveProjectId} projectAddress={onChainAddress} />
             ) : (
               <p className="qrDescription">
                 Contributions activate after reviewer approval and Solana escrow initialization.

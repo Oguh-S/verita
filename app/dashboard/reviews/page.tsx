@@ -1,259 +1,49 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
-const reviewProjects = [
-  {
-    id: 2,
-    title: "Creating Opportunities Through Education",
-    category: "Education",
-    creator: "Future Leaders Foundation",
-    status: "Awaiting review",
-    statusClass: "reviewPending",
-    priority: "High priority",
-    priorityClass: "reviewHigh",
-    description:
-      "Every child deserves access to quality education. This initiative aims to support underserved students with learning materials, educational resources and better learning opportunities.",
-    aiResult: "Assessment pending",
-  },
-  {
-    id: 3,
-    title: "A Greener Future Starts Today",
-    category: "Environment",
-    creator: "Green Future Initiative",
-    status: "Awaiting review",
-    statusClass: "reviewPending",
-    priority: "Standard",
-    priorityClass: "reviewStandard",
-    description:
-      "A healthier planet begins with action. This initiative aims to encourage environmental restoration through tree planting, community participation and sustainable practices.",
-    aiResult: "Assessment pending",
-  },
-  {
-    id: 4,
-    title: "Community Health Outreach",
-    category: "Healthcare",
-    creator: "Health Access Network",
-    status: "Awaiting review",
-    statusClass: "reviewPending",
-    priority: "Standard",
-    priorityClass: "reviewStandard",
-    description:
-      "Expanding access to basic healthcare services, health education and preventive care in underserved communities.",
-    aiResult: "Assessment pending",
-  },
-  {
-    id: 5,
-    title: "Youth Skills Development",
-    category: "Youth Development",
-    creator: "Next Generation Initiative",
-    status: "Awaiting review",
-    statusClass: "reviewPending",
-    priority: "Standard",
-    priorityClass: "reviewStandard",
-    description:
-      "Equipping young people with practical digital and vocational skills for future employment.",
-    aiResult: "Assessment pending",
-  },
-  {
-    id: 6,
-    title: "Food Support for Vulnerable Families",
-    category: "Food Security",
-    creator: "Community Care Initiative",
-    status: "Awaiting review",
-    statusClass: "reviewPending",
-    priority: "Standard",
-    priorityClass: "reviewStandard",
-    description:
-      "Helping vulnerable households access essential food supplies and community support.",
-    aiResult: "Assessment pending",
-  },
-];
+type ReviewProject = { id: string; title: string; category: string; short_description: string; status: string; creator?: { full_name: string | null } | null; created_at: string };
 
 export default function ReviewProjectsPage() {
+  const [projects, setProjects] = useState<ReviewProject[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
 
-  const filteredProjects = useMemo(() => {
-    return reviewProjects.filter((project) => {
-      const searchTerm = search.toLowerCase();
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!supabase) { setMessage("Supabase is not configured."); setLoading(false); return; }
+      const { data, error } = await supabase.from("projects")
+        .select("id,title,category,short_description,status,created_at,creator:profiles!projects_creator_id_fkey(full_name)")
+        .in("status", ["under_review", "changes_requested"])
+        .order("created_at", { ascending: true });
+      if (!active) return;
+      if (error) setMessage(error.message);
+      else setProjects((data || []) as unknown as ReviewProject[]);
+      setLoading(false);
+    }
+    void load();
+    return () => { active = false; };
+  }, []);
 
-      const matchesSearch =
-        project.title.toLowerCase().includes(searchTerm) ||
-        project.creator.toLowerCase().includes(searchTerm) ||
-        project.category.toLowerCase().includes(searchTerm);
+  const filtered = useMemo(() => projects.filter((project) => {
+    const term = search.toLowerCase();
+    const matchesText = `${project.title} ${project.category} ${project.creator?.full_name || ""}`.toLowerCase().includes(term);
+    return matchesText && (statusFilter === "All" || project.status === statusFilter);
+  }), [projects, search, statusFilter]);
 
-      const matchesStatus =
-        statusFilter === "All" || project.status === statusFilter;
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [search, statusFilter]);
-
-  const awaitingCount = reviewProjects.filter(
-    (project) => project.status === "Awaiting review"
-  ).length;
-
-  const queuedCount = reviewProjects.filter(
-    (project) => project.status === "Queued for review"
-  ).length;
-
-  const reviewedCount = reviewProjects.filter(
-    (project) => project.status === "Reviewed"
-  ).length;
-
-  return (
-    <div className="dashboardContent">
-      <section className="reviewWelcome">
-        <div className="reviewWelcomeContent">
-          <p className="eyebrow">HUMAN REVIEW WORKSPACE</p>
-
-          <h1>Review Projects</h1>
-
-          <p className="reviewWelcomeDescription">
-            Examine project submissions, evaluate supporting evidence
-            and make informed decisions that protect community
-            contributions.
-          </p>
-        </div>
-      </section>
-
-      <section className="reviewStats">
-        <article className="reviewStat reviewStatLime">
-          <span>Awaiting review</span>
-          <strong>{String(awaitingCount).padStart(2, "0")}</strong>
-          <small>Requires reviewer attention</small>
-        </article>
-
-        <article className="reviewStat reviewStatGold">
-          <span>Queued projects</span>
-          <strong>{String(queuedCount).padStart(2, "0")}</strong>
-          <small>Waiting for assessment</small>
-        </article>
-
-        <article className="reviewStat reviewStatNavy">
-          <span>Reviewed projects</span>
-          <strong>{String(reviewedCount).padStart(2, "0")}</strong>
-          <small>Decisions recorded</small>
-        </article>
-      </section>
-
-      <section className="reviewSection">
-        <div className="reviewSectionHeading">
-          <div>
-            <h2>Project submissions</h2>
-            <p>
-              Review submitted projects and their assessment reports.
-            </p>
-          </div>
-
-          <span className="reviewDemoLabel">DEMO DATA</span>
-        </div>
-
-        <div className="adminProjectFilters">
-          <input
-            type="search"
-            placeholder="Search by project or creator..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            aria-label="Search review projects"
-          />
-
-          <select
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            aria-label="Filter projects by review status"
-          >
-            <option value="All">All statuses</option>
-            <option value="Awaiting review">Awaiting review</option>
-            <option value="Queued for review">Queued for review</option>
-            <option value="Reviewed">Reviewed</option>
-          </select>
-        </div>
-
-        <div className="reviewProjectList">
-          {filteredProjects.length > 0 ? (
-            filteredProjects.map((project) => (
-              <article className="reviewProjectCard" key={project.id}>
-                <div className="reviewProjectTop">
-                  <span className="reviewCategory">
-                    {project.category}
-                  </span>
-
-                  <span className={`reviewStatus ${project.statusClass}`}>
-                    {project.status}
-                  </span>
-                </div>
-
-                <h3>{project.title}</h3>
-
-                <p className="reviewDescription">
-                  {project.description}
-                </p>
-
-                <div className="reviewProjectMeta">
-                  <span>Submitted by: {project.creator}</span>
-                  <span>Project #{project.id}</span>
-                </div>
-
-                <div className="reviewProjectBottom">
-                  <div className="reviewAIResult">
-                    <span>AI assessment</span>
-                    <strong>{project.aiResult}</strong>
-                  </div>
-
-                  <span
-                    className={`reviewPriority ${project.priorityClass}`}
-                  >
-                    {project.priority}
-                  </span>
-                </div>
-
-                <div className="reviewProjectActions">
-                  <Link
-                    href={`/projects/${project.id}`}
-                    className="reviewActionPrimary"
-                  >
-                    View project
-                  </Link>
-
-                  <Link
-                    href={`/dashboard/reviews/${project.id}?from=reviews`}
-                    className="reviewActionSecondary"
-                  >
-                    Review submission
-                  </Link>
-                </div>
-              </article>
-            ))
-          ) : (
-            <div className="adminEmptyState">
-              No projects match your search or selected status.
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="reviewPrinciple">
-        <div>
-          <span>OUR REVIEW PRINCIPLE</span>
-
-          <h2>
-            AI supports the process. Humans make the decision.
-          </h2>
-        </div>
-
-        <p>
-          AI-generated reports provide useful insights, but every
-          project review requires human judgement and evidence-based
-          verification.
-        </p>
-      </section>
-
-      <footer className="dashboardFooter">
-        © 2026 Verita. Building trust through transparency.
-      </footer>
-    </div>
-  );
+  return <div className="dashboardContent">
+    <section className="reviewWelcome"><div className="reviewWelcomeContent"><p className="eyebrow">HUMAN REVIEW WORKSPACE</p><h1>Review Projects</h1><p className="reviewWelcomeDescription">Inspect current submissions, saved AI reports, milestones, and private evidence before recording a human decision.</p></div></section>
+    <section className="reviewStats"><article className="reviewStat reviewStatLime"><span>Awaiting review</span><strong>{String(projects.filter((project) => project.status === "under_review").length).padStart(2, "0")}</strong><small>Live Supabase submissions</small></article><article className="reviewStat reviewStatGold"><span>Changes requested</span><strong>{String(projects.filter((project) => project.status === "changes_requested").length).padStart(2, "0")}</strong><small>Updated creator submissions</small></article><article className="reviewStat reviewStatNavy"><span>Queue results</span><strong>{String(filtered.length).padStart(2, "0")}</strong><small>Matching current filters</small></article></section>
+    <section className="reviewSection"><div className="reviewSectionHeading"><div><h2>Project submissions</h2><p>Records are loaded from the protected review queue.</p></div><span className="reviewDemoLabel">LIVE DATA</span></div>
+      <div className="adminProjectFilters"><input type="search" placeholder="Search by project or creator..." value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search review projects"/><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter projects by status"><option value="All">All statuses</option><option value="under_review">Awaiting review</option><option value="changes_requested">Changes requested</option></select></div>
+      {loading ? <p role="status">Loading submissions…</p> : message ? <p role="alert">{message}</p> : filtered.length ? <div className="reviewProjectList">{filtered.map((project) => <article className="reviewProjectCard" key={project.id}><div className="reviewProjectTop"><span className="reviewCategory">{project.category}</span><span className="reviewStatus reviewPending">{project.status.replaceAll("_", " ")}</span></div><h3>{project.title}</h3><p className="reviewDescription">{project.short_description}</p><div className="reviewProjectMeta"><span>Submitted by: {project.creator?.full_name || "Creator"}</span><span>{new Date(project.created_at).toLocaleDateString()}</span></div><div className="reviewProjectActions"><Link href={`/projects/${project.id}`} className="reviewActionPrimary">View public details</Link><Link href={`/dashboard/reviews/${project.id}`} className="reviewActionSecondary">Review submission</Link></div></article>)}</div> : <div className="adminEmptyState">No live submissions match this queue.</div>}
+    </section>
+    <section className="reviewPrinciple"><div><span>OUR REVIEW PRINCIPLE</span><h2>AI supports the process. Humans make the decision.</h2></div><p>Review decisions are saved to Supabase. Funding eligibility and milestone releases remain enforced by the Solana program.</p></section>
+    <footer className="dashboardFooter">© 2026 Verita. Building trust through transparency.</footer>
+  </div>;
 }

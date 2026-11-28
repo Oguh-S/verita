@@ -77,11 +77,49 @@ export default function NewProjectPage() {
       amount_lamports: Math.round(Number(milestone.amount) * 1_000_000_000),
     })));
     const evidenceUrl = String(form.get("evidence"));
-    const { error: evidenceError } = evidenceUrl ? await supabase.from("evidence").insert({
+    const additionalInfo = String(form.get("additionalInfo")).trim();
+    const evidenceRecords: Array<{ project_id: string; submitted_by: string; kind: "url" | "note"; source_url?: string; title?: string; content?: string }> = evidenceUrl ? [{
       project_id: project.id, submitted_by: user.id, kind: "url", source_url: evidenceUrl,
-    }) : { error: null };
+    }] : [];
+    if (additionalInfo) evidenceRecords.push({
+      project_id: project.id, submitted_by: user.id, kind: "note", title: "Creator notes", content: additionalInfo,
+    });
+    const { error: evidenceError } = evidenceRecords.length
+      ? await supabase.from("evidence").insert(evidenceRecords)
+      : { error: null };
+    const file = form.get("evidenceFile");
+    let uploadError: string | null = null;
+    if (file instanceof File && file.size > 0) {
+      if (file.size > 10 * 1024 * 1024) {
+        uploadError = "Evidence files must be 10 MB or smaller.";
+      } else if (!/^(application\/pdf|image\/(png|jpeg|webp))$/.test(file.type)) {
+        uploadError = "Upload a PDF, PNG, JPEG, or WebP file.";
+      } else {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100);
+        const path = `${user.id}/${project.id}/${crypto.randomUUID()}-${safeName}`;
+        const { error: storageError } = await supabase.storage.from("evidence").upload(path, file, {
+          contentType: file.type,
+          upsert: false,
+        });
+        if (storageError) {
+          uploadError = storageError.message;
+        } else {
+          const { error: rowError } = await supabase.from("evidence").insert({
+            project_id: project.id,
+            submitted_by: user.id,
+            kind: file.type.startsWith("image/") ? "image" : "document",
+            title: file.name,
+            storage_path: path,
+          });
+          if (rowError) {
+            await supabase.storage.from("evidence").remove([path]);
+            uploadError = rowError.message;
+          }
+        }
+      }
+    }
     setSubmitting(false);
-    if (milestoneError || evidenceError) return setMessage(milestoneError?.message || evidenceError?.message || "Some project details could not be saved.");
+    if (milestoneError || evidenceError || uploadError) return setMessage(milestoneError?.message || evidenceError?.message || uploadError || "Some project details could not be saved.");
     router.push("/dashboard/projects");
   }
 
@@ -318,6 +356,15 @@ export default function NewProjectPage() {
                 type="url"
                 name="evidence"
                 placeholder="Link to a proposal, report, or supporting document"
+              />
+            </label>
+
+            <label className="newProjectField fullField">
+              Upload a supporting file (PDF, PNG, JPEG, or WebP; up to 10 MB)
+              <input
+                type="file"
+                name="evidenceFile"
+                accept="application/pdf,image/png,image/jpeg,image/webp"
               />
             </label>
 
