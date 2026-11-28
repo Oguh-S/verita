@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { getPublicSupabaseServerClient } from "@/lib/supabase-server";
+
+export const dynamic = "force-dynamic";
 
 const projects = [
   {
@@ -75,7 +78,26 @@ const projects = [
   },
 ];
 
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
+  const supabase = getPublicSupabaseServerClient();
+  const { data: liveRows, error } = supabase
+    ? await supabase.from("projects")
+      .select("id,title,category,short_description,image_url,funding_goal_lamports")
+      .in("status", ["approved", "funding", "funded", "completed"])
+      .order("created_at", { ascending: false })
+    : { data: null, error: null };
+  const visibleProjects = !error && liveRows?.length
+    ? liveRows.map((project) => ({
+      id: project.id,
+      title: project.title,
+      category: project.category,
+      description: project.short_description,
+      goal: `${(Number(project.funding_goal_lamports) / 1_000_000_000).toLocaleString()} SOL`,
+      image: project.image_url || "https://images.unsplash.com/photo-1538300342682-cf57afb97285?auto=format&fit=crop&w=700&q=80",
+      live: true as const,
+    }))
+    : projects.map((project) => ({ ...project, live: false as const }));
+
   return (
     <main>
       <nav className="navbar">
@@ -110,7 +132,7 @@ export default function ProjectsPage() {
         </div>
 
         <div className="projectGrid">
-          {projects.map((project) => (
+          {visibleProjects.map((project) => (
             <article className="projectCard" key={project.id}>
               <div
                 className="projectImage"
@@ -128,16 +150,20 @@ export default function ProjectsPage() {
 
                 <p>{project.description}</p>
 
-                <div className="projectFunding">
-                  <strong>{project.raised}</strong>
-                  <span>raised of {project.goal} goal</span>
-                </div>
-
-                <div className="projectProgress">
-                  <div
-                    style={{ width: `${project.progress}%` }}
-                  />
-                </div>
+                {"live" in project && project.live ? (
+                  <div className="projectFunding">
+                    <strong>On-chain total pending sync</strong>
+                    <span>{project.goal} goal</span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="projectFunding">
+                      <strong>{project.raised}</strong>
+                      <span>raised of {project.goal} goal</span>
+                    </div>
+                    <div className="projectProgress"><div style={{ width: `${project.progress}%` }} /></div>
+                  </>
+                )}
 
                 <Link
                   href={`/projects/${project.id}`}

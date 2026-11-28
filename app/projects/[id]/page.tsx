@@ -1,4 +1,55 @@
 import { notFound } from "next/navigation";
+import { getPublicSupabaseServerClient } from "@/lib/supabase-server";
+import ContributeForm from "./contribute-form";
+
+type LiveProject = {
+  id: string;
+  title: string;
+  category: string;
+  short_description: string;
+  description: string;
+  location: string;
+  image_url: string | null;
+  funding_goal_lamports: number;
+  recipient_wallet: string;
+  status: string;
+  on_chain_address: string | null;
+  milestones: Array<{ sequence: number; title: string; amount_lamports: number; status: string }>;
+};
+
+async function getLiveProject(id: string) {
+  const supabase = getPublicSupabaseServerClient();
+  if (!supabase) return null;
+  const { data } = await supabase.from("projects")
+    .select("id,title,category,short_description,description,location,image_url,funding_goal_lamports,recipient_wallet,status,on_chain_address,milestones(sequence,title,amount_lamports,status)")
+    .eq("id", id)
+    .in("status", ["approved", "funding", "funded", "completed"])
+    .maybeSingle();
+  if (!data) return null;
+
+  const project = data as unknown as LiveProject;
+  return {
+    title: project.title,
+    category: project.category,
+    status: project.status.replaceAll("_", " "),
+    description: project.description,
+    goal: Number(project.funding_goal_lamports) / 1_000_000_000,
+    raised: 0,
+    released: 0,
+    escrowBalance: 0,
+    recipient: project.recipient_wallet,
+    image: project.image_url || "https://images.unsplash.com/photo-1538300342682-cf57afb97285",
+    whyMatters: project.short_description,
+    milestones: [...project.milestones].sort((a, b) => a.sequence - b.sequence).map((milestone) => ({
+      id: milestone.sequence,
+      title: milestone.title,
+      amount: `${(Number(milestone.amount_lamports) / 1_000_000_000).toLocaleString()} SOL`,
+      status: milestone.status.replaceAll("_", " "),
+    })),
+    onChainAddress: project.on_chain_address,
+    isFundraising: project.status === "funding",
+  };
+}
 
 const projects = {
   "1": {
@@ -230,11 +281,16 @@ export default async function ProjectDetailsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const project = projects[id as keyof typeof projects];
+  const project = projects[id as keyof typeof projects] || await getLiveProject(id);
 
   if (!project) {
     notFound();
   }
+
+  const isLiveProject = "onChainAddress" in project;
+  const onChainAddress = "onChainAddress" in project && typeof project.onChainAddress === "string"
+    ? project.onChainAddress
+    : null;
 
   const progress = Math.min(
     (project.raised / project.goal) * 100,
@@ -370,22 +426,15 @@ export default async function ProjectDetailsPage({
             PROJECT FUNDING
           </span>
 
-          <h2>
-            {project.raised} <span>SOL</span>
-          </h2>
+          <h2>{isLiveProject ? "Escrow sync pending" : <>{project.raised} <span>SOL</span></>}</h2>
 
           <p className="fundingSubtitle">
-            Total contributed of {project.goal} SOL goal
+            {isLiveProject ? `Funding goal: ${project.goal} SOL` : `Total contributed of ${project.goal} SOL goal`}
           </p>
 
-          <div className="projectProgress">
-            <div style={{ width: `${progress}%` }} />
-          </div>
+          {!isLiveProject && <div className="projectProgress"><div style={{ width: `${progress}%` }} /></div>}
 
-          <div className="fundingStats">
-            <span>Funding progress</span>
-            <strong>{progress.toFixed(1)}%</strong>
-          </div>
+          {!isLiveProject && <div className="fundingStats"><span>Funding progress</span><strong>{progress.toFixed(1)}%</strong></div>}
 
           <span className="fundingStatus">
             {project.status}
@@ -393,22 +442,19 @@ export default async function ProjectDetailsPage({
 
           {/* FUNDING BREAKDOWN */}
           <div className="fundingNote">
-            <strong>Funding breakdown</strong>
-
-            <p>
-              Total contributed: {project.raised} SOL
-            </p>
-
-            <p>
-              Funds released: {project.released} SOL
-            </p>
-
-            <p>
-              Current escrow balance: {project.escrowBalance} SOL
-            </p>
+            <strong>{isLiveProject ? "On-chain totals" : "Funding breakdown"}</strong>
+            {isLiveProject ? (
+              <p>Live escrow totals are not synchronized to the project record yet. Use the Solana Explorer to verify confirmed transactions.</p>
+            ) : (
+              <>
+                <p>Total contributed: {project.raised} SOL</p>
+                <p>Funds released: {project.released} SOL</p>
+                <p>Current escrow balance: {project.escrowBalance} SOL</p>
+              </>
+            )}
           </div>
 
-          {/* FUTURE QR CONTRIBUTION */}
+          {/* SOLANA CONTRIBUTION */}
           <div className="qrContribution">
             <div className="qrHeading">
               <div>
@@ -416,31 +462,16 @@ export default async function ProjectDetailsPage({
                   SUPPORT THIS PROJECT
                 </span>
 
-                <h3>Contribute with QR</h3>
-              </div>
-
-              <span className="comingSoon">
-                Coming soon
-              </span>
-            </div>
-
-            <div className="qrPreview">
-              <div className="qrPattern" aria-hidden="true">
-                <span className="qrFinder qrFinderOne" />
-                <span className="qrFinder qrFinderTwo" />
-                <span className="qrFinder qrFinderThree" />
-                <span className="qrDots" />
+                <h3>Contribute with Phantom</h3>
               </div>
             </div>
-
-            <p className="qrDescription">
-              Soon, you will be able to scan a QR code with
-              your Solana wallet to contribute securely.
-            </p>
-
-            <button className="contributeButton" disabled>
-              QR contributions coming soon
-            </button>
+            {onChainAddress && "isFundraising" in project && project.isFundraising ? (
+              <ContributeForm projectAddress={onChainAddress} />
+            ) : (
+              <p className="qrDescription">
+                Contributions activate after reviewer approval and Solana escrow initialization.
+              </p>
+            )}
           </div>
 
           <div className="fundingNote">

@@ -1249,6 +1249,46 @@ a {
   opacity: 0.7;
 }
 
+.contributeForm {
+  margin-top: 18px;
+}
+
+.contributeForm label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.contributeForm input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d9ddd2;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.contributeForm .contributeButton {
+  margin-top: 12px;
+  cursor: pointer;
+  opacity: 1;
+}
+
+.contributeForm .contributeButton:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.contributeForm p,
+.contributeForm a {
+  display: block;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .fundingNote {
   font-size: 13px !important;
   line-height: 1.7;
@@ -3345,10 +3385,15 @@ a {
 
 .dashboardLogout {
   display: block;
+  width: 100%;
   padding: 12px;
+  border: 0;
+  background: transparent;
   color: #dce3f0;
   font-size: 13px;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .dashboardMain {

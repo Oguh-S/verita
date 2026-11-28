@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { useDashboardRole, type UserRole } from "./role-context";
+import { supabase } from "@/lib/supabase";
 
 const roleDetails: Record<
   UserRole,
@@ -105,10 +107,24 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }>) {
   const pathname = usePathname();
-  const { role, setRole } = useDashboardRole();
+  const router = useRouter();
+  const { role, loading } = useDashboardRole();
 
   const currentRole = roleDetails[role];
   const navigation = navigationByRole[role];
+  const allowedPaths: Record<UserRole, string[]> = {
+    creator: ["/dashboard", "/dashboard/projects", "/dashboard/milestones", "/dashboard/assessments", "/dashboard/profile"],
+    donor: ["/dashboard", "/dashboard/contributions", "/dashboard/profile"],
+    reviewer: ["/dashboard", "/dashboard/reviews", "/dashboard/milestones/review", "/dashboard/assessments", "/dashboard/profile"],
+    admin: ["/dashboard", "/dashboard/admin", "/dashboard/reviews", "/dashboard/profile"],
+  };
+  const hasAccess = allowedPaths[role].some((path) =>
+    path === "/dashboard" ? pathname === path : pathname === path || pathname.startsWith(`${path}/`)
+  );
+
+  useEffect(() => {
+    if (!loading && !hasAccess) router.replace("/dashboard");
+  }, [hasAccess, loading, router]);
 
   const currentTitle =
     pageTitles[pathname] ||
@@ -123,6 +139,10 @@ export default function DashboardLayout({
 
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+
+  if (loading || !hasAccess) {
+    return <main className="dashboardLayout" aria-live="polite">Loading your workspace…</main>;
+  }
 
   return (
     <main className="dashboardLayout">
@@ -173,9 +193,16 @@ export default function DashboardLayout({
             <Link href="/about">Learn about Verita →</Link>
           </div>
 
-          <Link href="/" className="dashboardLogout">
+          <button
+            type="button"
+            className="dashboardLogout"
+            onClick={async () => {
+              await supabase?.auth.signOut();
+              router.replace("/login");
+            }}
+          >
             ↩ Log out
-          </Link>
+          </button>
         </div>
       </aside>
 
@@ -186,22 +213,6 @@ export default function DashboardLayout({
           </span>
 
           <div className="dashboardTopActions">
-            <label className="rolePreviewControl">
-              <span>Preview role</span>
-              <select
-                value={role}
-                onChange={(event) =>
-                  setRole(event.target.value as UserRole)
-                }
-                aria-label="Preview dashboard role"
-              >
-                <option value="creator">Creator</option>
-                <option value="donor">Donor</option>
-                <option value="reviewer">Reviewer</option>
-                <option value="admin">Administrator</option>
-              </select>
-            </label>
-
             <button
               className="notificationButton"
               aria-label="Notifications"

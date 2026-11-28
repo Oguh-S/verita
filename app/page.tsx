@@ -1,3 +1,7 @@
+import { getPublicSupabaseServerClient } from "@/lib/supabase-server";
+
+export const dynamic = "force-dynamic";
+
 const projects = [
   {
     id: 1,
@@ -28,7 +32,28 @@ const projects = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const supabase = getPublicSupabaseServerClient();
+  const { data: liveRows, error } = supabase
+    ? await supabase.from("projects")
+      .select("id,title,category,short_description,image_url,funding_goal_lamports")
+      .in("status", ["approved", "funding", "funded", "completed"])
+      .order("created_at", { ascending: false })
+      .limit(3)
+    : { data: null, error: null };
+  const featuredProjects = !error && liveRows?.length
+    ? liveRows.map((project) => ({
+      id: project.id,
+      title: project.title,
+      category: project.category,
+      description: project.short_description,
+      raised: "On-chain total pending sync",
+      target: `${(Number(project.funding_goal_lamports) / 1_000_000_000).toLocaleString()} SOL`,
+      image: project.image_url || "https://images.unsplash.com/photo-1538300342682-cf57afb97285?auto=format&fit=crop&w=900&q=85",
+      live: true,
+    }))
+    : projects;
+
   return (
     <main>
       <nav className="navbar">
@@ -112,7 +137,7 @@ export default function Home() {
         </div>
 
         <div className="projectGrid">
-          {projects.map((project) => (
+          {featuredProjects.map((project) => (
             <article className="projectCard" key={project.id}>
               <div
                 className="projectImage"
@@ -129,7 +154,7 @@ export default function Home() {
 
                 <div className="projectFunding">
                   <strong>{project.raised}</strong>
-                  <span>of {project.target} goal</span>
+                  <span>{"live" in project && project.live ? `${project.target} goal` : `of ${project.target} goal`}</span>
                 </div>
 
                 <a href={`/projects/${project.id}`} className="projectLink">

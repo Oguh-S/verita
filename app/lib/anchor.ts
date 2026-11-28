@@ -39,8 +39,9 @@ export function getVeritaProgram() {
   return new Program(veritaIdl, provider);
 }
 
-export async function contributeToEscrow(project: string, amountLamports: number) {
-  if (!Number.isSafeInteger(amountLamports) || amountLamports <= 0) throw new Error("Contribution amount must be a positive whole number of lamports.");
+export async function contributeToEscrow(project: string, amountLamports: number | string | bigint) {
+  const value = amountLamports.toString();
+  if (!/^\d+$/.test(value) || BigInt(value) <= BigInt(0)) throw new Error("Contribution amount must be a positive whole number of lamports.");
   const program = getVeritaProgram();
   const donor = getWalletProvider().publicKey!;
   const projectKey = new PublicKey(project);
@@ -48,7 +49,7 @@ export async function contributeToEscrow(project: string, amountLamports: number
   const [receipt] = PublicKey.findProgramAddressSync([Buffer.from("contribution"), projectKey.toBuffer(), donor.toBuffer()], programKey);
   const [vault] = PublicKey.findProgramAddressSync([Buffer.from("vault"), projectKey.toBuffer()], programKey);
   const client = program as unknown as { methods: { contribute: (amount: BN) => { accounts: (accounts: Record<string, PublicKey>) => { rpc: () => Promise<string> } } } };
-  return client.methods.contribute(new BN(amountLamports)).accounts({ donor, project: projectKey, receipt, vault, systemProgram: SystemProgram.programId }).rpc();
+  return client.methods.contribute(new BN(value)).accounts({ donor, project: projectKey, receipt, vault, systemProgram: SystemProgram.programId }).rpc();
 }
 
 function milestoneAddress(project: PublicKey, milestoneId: number) {
