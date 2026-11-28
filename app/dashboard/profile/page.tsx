@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { connectWallet } from "@/lib/solana";
-import { supabase } from "@/lib/supabase";
+import { connectAndBindWallet } from "@/lib/solana";
 
 export default function ProfilePage() {
   const [wallet, setWallet] = useState("");
@@ -11,12 +10,8 @@ export default function ProfilePage() {
 
   async function handleConnectWallet() {
     try {
-      const address = await connectWallet();
+      const address = await connectAndBindWallet();
       setWallet(address);
-      if (supabase) {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) await supabase.from("profiles").update({ wallet_address: address }).eq("id", user.id);
-      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Wallet connection failed.");
     }
