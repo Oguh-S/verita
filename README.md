@@ -11,10 +11,10 @@ Verita is a community funding application with a Next.js frontend and a Solana A
 
 ## Accounts, profiles, and testing
 
-- Sign in at /login; reviewers have a dedicated /reviewer/login entry. Administrators can invite up to three reviewer accounts from Dashboard → Manage Reviewers. Supabase Auth sends the invitation; reviewers then use the reviewer login page.
+- Sign in at /login; reviewers have a dedicated /reviewer/login entry. Administrators can invite up to three reviewer accounts from Dashboard → Manage Reviewers. Supabase Auth sends the invitation; reviewers then use the reviewer login page. For local testing, allow both http://localhost:3000/reviewer/login and http://127.0.0.1:3000/reviewer/login in Supabase Auth URL Configuration and enable email delivery.
 - Profile & Settings lets each signed-in user update their name, request an email change, change their password, review the current browser session, sign out other sessions, and connect a Phantom wallet.
 - The dashboard loads role-specific account totals from Supabase rather than showing demo figures.
-- Solana browser and server requests are restricted to Devnet. The app ignores an RPC URL that is not a Devnet HTTPS endpoint and falls back to the public Devnet RPC. Use Devnet SOL only; request it from the [Solana Devnet faucet](https://faucet.solana.com/). No mainnet deployment or transaction flow is enabled.
+- Solana browser and server requests are restricted to Devnet. The app ignores an RPC URL that is not a Devnet HTTPS endpoint and falls back to the public Devnet RPC. Use Devnet SOL only; request it from the [Solana Devnet faucet](https://faucet.solana.com/). Deploy and test the Anchor program on Devnet only; do not use Mainnet during this phase.
 
 ## Security and live-deployment notes
 
