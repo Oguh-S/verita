@@ -1,3 +1,5 @@
+import BrandMark from "@/components/brand-mark";
+import SiteHeader from "@/components/site-header";
 import Link from "next/link";
 
 const transactions = [
@@ -22,22 +24,7 @@ const transactions = [
 export default function TransparencyPage() {
   return (
     <main className="transparencyPage">
-      <nav className="transparencyNav">
-        <Link href="/" className="dashboardLogo">
-          verita<span>.</span>
-        </Link>
-
-        <div className="transparencyNavLinks">
-          <Link href="/">Home</Link>
-          <Link href="/projects">Explore projects</Link>
-          <Link href="/about">About</Link>
-          <Link href="/how-it-works">How it works</Link>
-        </div>
-
-        <Link href="/projects" className="transparencyNavButton">
-          Explore projects →
-        </Link>
-      </nav>
+      <SiteHeader />
 
       <section className="transparencyHero">
         <div className="transparencyHeroContent">
@@ -253,7 +240,7 @@ export default function TransparencyPage() {
 
       <footer className="transparencyFooter">
         <Link href="/" className="dashboardLogo">
-          verita<span>.</span>
+          <BrandMark /><span className="brandWord">verita<span>.</span></span>
         </Link>
         <span>© 2026 Verita. Funding with purpose.</span>
         <Link href="/about">About Verita</Link>

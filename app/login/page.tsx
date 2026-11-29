@@ -1,5 +1,5 @@
 "use client";
-
+import BrandMark from "@/components/brand-mark";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,7 +29,7 @@ export default function LoginPage() {
     <main className="authPage">
       <section className="authVisual">
         <Link href="/" className="authLogo">
-          verita<span>.</span>
+          <BrandMark /><span className="brandWord">verita<span>.</span></span>
         </Link>
 
         <div className="authVisualContent">
@@ -53,7 +53,7 @@ export default function LoginPage() {
       <section className="authFormSection">
         <div className="authFormWrapper">
           <Link href="/" className="authMobileLogo">
-            verita<span>.</span>
+            <BrandMark /><span className="brandWord">verita<span>.</span></span>
           </Link>
 
           <span className="authEyebrow">WELCOME BACK</span>

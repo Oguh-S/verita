@@ -1,6 +1,5 @@
-
 "use client";
-
+import BrandMark from "@/components/brand-mark";
 import { useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -31,7 +30,7 @@ export default function RegisterPage() {
     <main className="authPage">
       <section className="authVisual">
         <Link href="/" className="authLogo">
-          verita<span>.</span>
+          <BrandMark /><span className="brandWord">verita<span>.</span></span>
         </Link>
 
         <div className="authVisualContent">
@@ -55,7 +54,7 @@ export default function RegisterPage() {
       <section className="authFormSection registerFormSection">
         <div className="authFormWrapper">
           <Link href="/" className="authMobileLogo">
-            verita<span>.</span>
+            <BrandMark /><span className="brandWord">verita<span>.</span></span>
           </Link>
 
           <span className="authEyebrow">CREATE YOUR ACCOUNT</span>

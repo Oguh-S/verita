@@ -1,3 +1,5 @@
+import BrandMark from "@/components/brand-mark";
+import SiteHeader from "@/components/site-header";
 import { notFound } from "next/navigation";
 import { getTrustedSupabaseServerClient } from "@/lib/supabase-server";
 import ContributeForm from "./contribute-form";
@@ -303,26 +305,7 @@ export default async function ProjectDetailsPage({
 
   return (
     <main>
-      <nav className="navbar">
-        <a href="/" className="logo">
-          verita<span>.</span>
-        </a>
-
-        <div className="navLinks">
-          <a href="/about">About</a>
-          <a href="/projects">Explore projects</a>
-          <a href="/how-it-works">How it works</a>
-        </div>
-
-        <div className="navActions">
-          <a href="/login" className="loginButton">
-            Log in
-          </a>
-          <a href="/register" className="navButton">
-            Get involved ↗
-          </a>
-        </div>
-      </nav>
+      <SiteHeader />
 
       {/* PROJECT HERO */}
       <section className="projectDetailHero">
@@ -510,7 +493,7 @@ export default async function ProjectDetailsPage({
         <div className="footerMain">
           <div>
             <a href="/" className="logo footerLogo">
-              verita<span>.</span>
+              <BrandMark /><span className="brandWord">verita<span>.</span></span>
             </a>
 
             <p>

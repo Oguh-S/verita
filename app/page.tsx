@@ -1,3 +1,5 @@
+import BrandMark from "@/components/brand-mark";
+import SiteHeader from "@/components/site-header";
 import { getPublicSupabaseServerClient } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
@@ -56,22 +58,7 @@ export default async function Home() {
 
   return (
     <main>
-      <nav className="navbar">
-        <a href="/" className="logo">verita<span>.</span></a>
-
-        <div className="navLinks">
-          <a href="/about">About</a>
-          <a href="/projects">Explore projects</a>
-          <a href="/how-it-works">How it works</a>
-        </div>
-
-        <div className="navActions">
-          <a href="/login" className="loginButton">Log in</a>
-          <a href="/register" className="navButton">
-            Get involved <span>↗</span>
-          </a>
-        </div>
-      </nav>
+      <SiteHeader />
 
       <section className="hero">
         <div className="heroOverlay" />
@@ -185,7 +172,7 @@ export default async function Home() {
         <div className="footerMain">
           <div>
             <a href="/" className="logo footerLogo">
-              verita<span>.</span>
+              <BrandMark /><span className="brandWord">verita<span>.</span></span>
             </a>
             <p>
               Funding good ideas.

@@ -1,5 +1,5 @@
 "use client";
-
+import BrandMark from "@/components/brand-mark";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -148,7 +148,7 @@ export default function DashboardLayout({
     <main className="dashboardLayout">
       <aside className="dashboardSidebar">
         <Link href="/" className="dashboardLogo">
-          verita<span>.</span>
+          <BrandMark /><span className="brandWord">verita<span>.</span></span>
         </Link>
 
         <div className="sidebarLabel">WORKSPACE</div>

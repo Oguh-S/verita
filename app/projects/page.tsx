@@ -1,3 +1,4 @@
+import SiteHeader from "@/components/site-header";
 import Link from "next/link";
 import { getTrustedSupabaseServerClient } from "@/lib/supabase-server";
 
@@ -101,24 +102,7 @@ export default async function ProjectsPage() {
 
   return (
     <main>
-      <nav className="navbar">
-        <Link href="/" className="logo">
-          verita<span>.</span>
-        </Link>
-
-        <div className="navLinks">
-          <Link href="/about">About</Link>
-          <Link href="/projects">Explore projects</Link>
-          <Link href="/how-it-works">How it works</Link>
-        </div>
-
-        <div className="navActions">
-          <Link href="/login" className="loginButton">Log in</Link>
-          <Link href="/register" className="navButton">
-            Get involved ↗
-          </Link>
-        </div>
-      </nav>
+      <SiteHeader />
 
       <section className="projectsSection">
         <div className="sectionHeading">
