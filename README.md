@@ -5,9 +5,10 @@ Verita is a community funding application with a Next.js frontend and a Solana A
 ## Local setup
 
 1. Copy `.env.example` to `.env.local`. Set the Supabase URL and publishable key as browser variables. Set `SUPABASE_SERVICE_ROLE_KEY`, `FIRECRAWL_API_KEY`, and `GEMINI_API_KEY` only as server environment variables; never prefix them with `NEXT_PUBLIC_`.
-2. Apply the Supabase migrations in order: `supabase/migrations/202611280001_verita_core.sql`, `supabase/migrations/202611280002_harden_access_policies.sql`, then `supabase/migrations/202611280003_evidence_and_assessment_sources.sql`. The hardening migrations block self-assigned reviewer/admin roles, client-side project approval, private evidence leaks, and unverified contribution inserts; the third migration stores creator notes and assessment source material. Prefer `supabase db push` so migration history stays tracked.
-3. Run `npm run dev`.
-4. Build the Anchor program with `anchor build`; keep its generated IDL synchronized with `app/lib/anchor.ts` before deploying. Configure the devnet program ID in `NEXT_PUBLIC_VERITA_PROGRAM_ID`.
+2. Install project dependencies with `npm ci`. This project includes the Supabase CLI as a development dependency.
+3. Authenticate and link the hosted Supabase project with `npm exec supabase -- login` and `npm exec supabase -- link --project-ref <project-ref>`.
+4. Preview pending remote migrations with `npm exec supabase -- db push --dry-run --remote`, review the output, then apply them with `npm exec supabase -- db push --remote`. The CLI asks for confirmation and skips migrations already recorded.
+5. Build the Anchor program with `anchor build`; keep its generated IDL synchronized with `app/lib/anchor.ts` before deploying. Configure the devnet program ID in `NEXT_PUBLIC_VERITA_PROGRAM_ID`.
 
 ## Accounts, profiles, and testing
 
