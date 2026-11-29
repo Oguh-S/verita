@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { Keypair } from "@solana/web3.js";
 import QRCode from "qrcode";
 import PaymentStatus from "./payment-status";
+import CopyEscrowAddressButton from "./copy-escrow-address-button";
 
 export default async function PaymentQr({
   projectId,
@@ -23,20 +24,31 @@ export default async function PaymentQr({
     : "localhost:3000";
   const forwardedProtocol = requestHeaders.get("x-forwarded-proto")?.split(",")[0].trim().toLowerCase();
   const localHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?$/i.test(safeHost);
-  const protocol = forwardedProtocol === "http" || forwardedProtocol === "https"
-    ? forwardedProtocol
-    : localHost ? "http" : "https";
-  const requestUrl = new URL("/api/solana-pay/request", `${protocol}://${safeHost}`);
-  requestUrl.searchParams.set("projectId", projectId);
-  requestUrl.searchParams.set("amountLamports", amountLamports);
-  requestUrl.searchParams.set("reference", reference);
+  const requestOrigin = forwardedProtocol === "https" && !localHost
+    ? `https://${safeHost}`
+    : process.env.NEXT_PUBLIC_APP_URL;
+  let requestUrl: URL | null = null;
+  try {
+    if (requestOrigin && new URL(requestOrigin).protocol === "https:") {
+      requestUrl = new URL("/api/solana-pay/request", requestOrigin);
+    }
+  } catch {
+    requestUrl = null;
+  }
+  if (requestUrl) {
+    requestUrl.searchParams.set("projectId", projectId);
+    requestUrl.searchParams.set("amountLamports", amountLamports);
+    requestUrl.searchParams.set("reference", reference);
+  }
 
-  // Solana Pay transaction requests must point to an HTTPS endpoint.
-  const qrImage = protocol === "https"
-    ? await QRCode.toDataURL(`solana:${encodeURIComponent(requestUrl.toString())}`, {
-      errorCorrectionLevel: "M",
-      margin: 1,
-      width: 224,
+  // A transaction request link must be HTTPS and URL-encoded when it has query parameters.
+  const solanaPayUri = requestUrl ? `solana:${encodeURIComponent(requestUrl.toString())}` : null;
+  const qrImage = solanaPayUri
+    ? await QRCode.toDataURL(solanaPayUri, {
+      errorCorrectionLevel: "Q",
+      margin: 4,
+      width: 320,
+      color: { dark: "#111827", light: "#ffffff" },
     })
     : null;
   const amountSol = formatLamports(BigInt(amountLamports));
@@ -44,13 +56,15 @@ export default async function PaymentQr({
   return (
     <div className="paymentQr">
       {qrImage
-        ? <img src={qrImage} width={224} height={224} alt={`Phantom Solana Pay request for ${amountSol} SOL`} />
-        : <div className="paymentQrUnavailable">Open the deployed HTTPS page to scan this payment with Phantom.</div>}
+        ? <img src={qrImage} width={320} height={320} alt={`Solana Pay request for ${amountSol} SOL`} />
+        : <div className="paymentQrUnavailable">Secure payment requests are available on the deployed HTTPS site.</div>}
       <p>{qrImage
-        ? `Scan with Phantom to contribute ${amountSol} SOL through the Verita program.`
-        : "Phantom payment requests require a secure HTTPS address."}</p>
+        ? `Scan with Phantom or tap below to prepare a ${amountSol} SOL contribution through the Verita escrow program.`
+        : "Solana Pay requests require a secure HTTPS address."}</p>
+      {solanaPayUri && <a className="paymentQrOpenLink" href={solanaPayUri}>Open payment request in a wallet</a>}
       <span>PROJECT ESCROW ADDRESS</span>
       <code>{escrowAddress}</code>
+      <CopyEscrowAddressButton address={escrowAddress} />
       {qrImage && <PaymentStatus projectId={projectId} reference={reference} />}
     </div>
   );

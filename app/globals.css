@@ -9684,10 +9684,15 @@ a {
 .paymentQr img,
 .paymentQrPlaceholder {
   display: block;
-  width: 192px;
-  height: 192px;
+  width: min(78vw, 288px);
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 10px;
   background: #f3f4f2;
+}
+
+.paymentQr img {
+  image-rendering: pixelated;
 }
 
 .paymentQr p {
@@ -9702,6 +9707,38 @@ a {
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.09em;
+}
+
+.paymentQrOpenLink,
+.paymentQrCopyButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid rgba(22, 31, 43, 0.15);
+  border-radius: 999px;
+  background: #fff;
+  color: #1c2937;
+  font-size: 0.86rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.paymentQrOpenLink:hover,
+.paymentQrCopyButton:hover {
+  background: #f2f6ec;
+}
+
+.paymentAddressActions {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.paymentAddressActions > span {
+  color: #9f3232;
+  font-size: 0.8rem;
 }
 
 .paymentQr code {

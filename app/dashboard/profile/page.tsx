@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { connectAndBindWallet } from "@/lib/solana";
+import { PublicKey } from "@solana/web3.js";
 import { useDashboardRole } from "../role-context";
 
 type ProfileRecord = { id: string; full_name: string | null; wallet_address: string | null; created_at: string };
@@ -21,6 +21,7 @@ export default function ProfilePage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [wallet, setWallet] = useState("");
+  const [walletInput, setWalletInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -43,6 +44,7 @@ export default function ProfilePage() {
         setProfile(account);
         setName(account.full_name || String(user.user_metadata?.full_name || ""));
         setWallet(account.wallet_address || "");
+        setWalletInput(account.wallet_address || "");
       }
       setLoading(false);
     }
@@ -99,16 +101,32 @@ export default function ProfilePage() {
     router.refresh();
   }
 
-  async function handleConnectWallet() {
+  async function saveWalletAddress(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !profile) return;
+    let address: string;
     try {
-      setBusy(true); setMessage(""); setErrorMessage("");
-      const address = await connectAndBindWallet();
-      setWallet(address);
-      setProfile((current) => current ? { ...current, wallet_address: address } : current);
-      setMessage("Your Devnet wallet is connected and verified.");
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Wallet connection failed.");
-    } finally { setBusy(false); }
+      address = new PublicKey(walletInput.trim()).toBase58();
+    } catch {
+      setErrorMessage("Enter a valid Solana public wallet address.");
+      return;
+    }
+    setBusy(true); setMessage(""); setErrorMessage("");
+    try {
+      const { error } = await supabase.from("profiles").update({ wallet_address: address }).eq("id", profile.id);
+      if (error) {
+        setErrorMessage(error.code === "23505" ? "That wallet address is already linked to another account." : "Unable to save this wallet address.");
+      } else {
+        setWallet(address);
+        setWalletInput(address);
+        setProfile({ ...profile, wallet_address: address });
+        setMessage("Your Devnet wallet address was saved.");
+      }
+    } catch {
+      setErrorMessage("Unable to save this wallet address. Try again when your connection is available.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (loading) return <main className="dashboardContent" aria-live="polite">Loading your profile...</main>;
@@ -158,9 +176,13 @@ export default function ProfilePage() {
       </section>
 
       <section className="profileSection">
-        <div className="profileSectionHeading"><div><h2>Solana Devnet wallet</h2><p>Test SOL only. Verita does not support mainnet transactions.</p></div><span className="sessionBadge">DEVNET</span></div>
-        <div className="profileWallet"><div className="profileWalletIcon">◎</div><div className="profileWalletInfo"><strong>Phantom wallet</strong><span>{wallet || "No wallet linked"}</span></div><button type="button" className="dashboardSecondaryButton" onClick={() => void handleConnectWallet()} disabled={busy}>{wallet ? "Reconnect wallet" : "Connect Phantom"}</button></div>
-        <p className="profileHelper">Wallet signatures are requested only by Phantom. Verita never receives private keys. <a href="https://faucet.solana.com/" target="_blank" rel="noreferrer">Request test SOL from the Solana Devnet faucet ↗</a></p>
+        <div className="profileSectionHeading"><div><h2>Solana Devnet wallet</h2><p>Paste your public wallet address to link it to this account.</p></div><span className="sessionBadge">DEVNET</span></div>
+        <div className="profileWallet"><div className="profileWalletIcon">◎</div><div className="profileWalletInfo"><strong>Linked wallet</strong><span>{wallet || "No wallet linked"}</span></div></div>
+        <form className="profileForm profileInlineForm" onSubmit={saveWalletAddress}>
+          <label className="profileField"><span>Wallet public address</span><input type="text" value={walletInput} onChange={(event) => setWalletInput(event.target.value)} placeholder="Paste your Solana Devnet address" autoComplete="off" spellCheck={false} maxLength={44} required /></label>
+          <button type="submit" className="dashboardSecondaryButton" disabled={busy}>{busy ? "Saving wallet…" : "Save wallet address"}</button>
+        </form>
+        <p className="profileHelper">This saves the public address only. Phantom is still used to approve transactions from that wallet. <a href="https://faucet.solana.com/" target="_blank" rel="noreferrer">Request test SOL from the Solana Devnet faucet ↗</a></p>
       </section>
       <footer className="dashboardFooter"><span>© 2026 Verita. Funding with purpose.</span><Link href="/about">About Verita</Link></footer>
     </div>
