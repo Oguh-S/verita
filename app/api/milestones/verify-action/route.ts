@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Connection, PublicKey, SystemProgram } from "@solana/web3.js";
 import { NextRequest, NextResponse } from "next/server";
 
+import { DEVNET_RPC_URL } from "@/lib/solana-network";
 export const runtime = "nodejs";
 
 function decodeBase58(value: string) {
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
     const [vault] = PublicKey.findProgramAddressSync([Buffer.from("vault"), projectKey.toBuffer()], program);
     const sequenceBytes = Buffer.alloc(8); sequenceBytes.writeBigUInt64LE(BigInt(milestone.sequence));
     const [milestoneKey] = PublicKey.findProgramAddressSync([Buffer.from("milestone"), projectKey.toBuffer(), sequenceBytes], program);
-    const connection = new Connection(process.env.NEXT_PUBLIC_SOLANA_RPC_URL || "https://api.devnet.solana.com", "confirmed");
+    const connection = new Connection(DEVNET_RPC_URL, "confirmed");
     const tx = await connection.getTransaction(body.signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
     if (!tx) return NextResponse.json({ error: "Transaction is not confirmed yet. Retry shortly." }, { status: 202 });
     if (tx.meta?.err) return NextResponse.json({ error: "The Solana transaction failed." }, { status: 422 });

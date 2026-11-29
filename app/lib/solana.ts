@@ -1,6 +1,7 @@
 "use client";
 
-import { Connection, PublicKey, Transaction, VersionedTransaction, clusterApiUrl } from "@solana/web3.js";
+import { Connection, PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
+import { DEVNET_RPC_URL } from "@/lib/solana-network";
 
 export type SolanaProvider = {
   isPhantom?: boolean;
@@ -19,7 +20,7 @@ declare global {
 }
 
 export const connection = new Connection(
-  process.env.NEXT_PUBLIC_SOLANA_RPC_URL || clusterApiUrl("devnet"),
+  DEVNET_RPC_URL,
   "confirmed"
 );
 

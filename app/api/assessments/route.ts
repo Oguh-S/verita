@@ -19,20 +19,6 @@ type Project = {
 
 type EvidenceRow = { source_url: string | null; title: string | null };
 
-const demoSampleReport = {
-  demo_only: true,
-  summary: "Demonstration sample: the project describes a defined community objective, but independent supporting information still needs review.",
-  organization_background: "No independently verified organization background is included in this sample.",
-  evidence_supporting_proposal: ["A submitted project description identifies the intended community benefit."],
-  missing_information: ["Independent organization registration or operating history", "Primary-source evidence for beneficiary numbers and budget assumptions"],
-  potential_inconsistencies: ["Compare the requested budget with milestone allocations and independent supplier estimates."],
-  risk_indicators: ["Key claims have not been independently verified."],
-  reviewer_questions: ["Can the project provide primary records for the stated beneficiaries?", "Do milestone costs match independent quotations?"],
-  risk_level: "medium" as const,
-  findings: [{ title: "Evidence quality", detail: "This is illustrative sample content and is not based on a live project assessment.", status: "sample" }],
-  recommendation: "Use this sample only to demonstrate the report layout. Reviewers must assess the actual project and evidence.",
-};
-
 function isPublicHttpsUrl(value: string | null): value is string {
   if (!value) return false;
   try {
@@ -135,18 +121,6 @@ export async function POST(request: NextRequest) {
   const markFailed = async () => {
     await trustedSupabase.from("assessments").update({ status: "failed" }).eq("id", assessment.id);
   };
-  const useDemoFallback = async () => {
-    if (process.env.VERITA_ASSESSMENT_DEMO_FALLBACK !== "true") return null;
-    const { data: savedDemo } = await trustedSupabase.from("assessments").update({
-      status: "completed",
-      provider: "DEMO SAMPLE (not live AI)",
-      report: demoSampleReport,
-      supporting_sources: [],
-    }).eq("id", assessment.id).select("id,created_at").single();
-    if (!savedDemo) return null;
-    return NextResponse.json({ assessmentId: savedDemo.id, createdAt: savedDemo.created_at, report: demoSampleReport, evidence: [], demoFallback: true }, { headers: { "Cache-Control": "no-store" } });
-  };
-
   const evidenceResults = await Promise.all(((evidenceRows ?? []) as EvidenceRow[]).map(async (row) => {
     if (!isPublicHttpsUrl(row.source_url)) return null;
     try {
@@ -173,17 +147,15 @@ export async function POST(request: NextRequest) {
   let report: unknown;
   try {
     const geminiResponse = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + encodeURIComponent(geminiKey),
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
         signal: AbortSignal.timeout(25_000),
       },
     );
     if (!geminiResponse.ok) {
-      const demo = await useDemoFallback();
-      if (demo) return demo;
       await markFailed();
       return NextResponse.json({ error: "Gemini assessment failed." }, { status: 502 });
     }
@@ -192,8 +164,6 @@ export async function POST(request: NextRequest) {
     if (typeof text !== "string") throw new Error("No report returned");
     report = JSON.parse(text);
   } catch {
-    const demo = await useDemoFallback();
-    if (demo) return demo;
     await markFailed();
     return NextResponse.json({ error: "The assessment provider returned an invalid response." }, { status: 502 });
   }
