@@ -4,36 +4,6 @@ import { getPublicSupabaseServerClient } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
 
-const projects = [
-  {
-    id: 1,
-    category: "COMMUNITY DEVELOPMENT",
-    title: "Clean water for every community",
-    description: "Supporting access to safe and reliable drinking water.",
-    raised: "0.01 SOL",
-    target: "5 SOL",
-    image: "https://images.unsplash.com/photo-1538300342682-cf57afb97285?auto=format&fit=crop&w=900&q=85",
-  },
-  {
-    id: 2,
-    category: "EDUCATION",
-    title: "Creating opportunities through education",
-    description: "Helping children access better learning opportunities.",
-    raised: "0 SOL",
-    target: "3 SOL",
-    image: "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=85",
-  },
-  {
-    id: 3,
-    category: "ENVIRONMENT",
-    title: "A greener future starts today",
-    description: "Supporting communities to protect their environment.",
-    raised: "0 SOL",
-    target: "4 SOL",
-    image: "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=85",
-  },
-];
-
 export default async function Home() {
   const supabase = getPublicSupabaseServerClient();
   const { data: liveRows, error } = supabase
@@ -43,7 +13,7 @@ export default async function Home() {
       .order("created_at", { ascending: false })
       .limit(3)
     : { data: null, error: null };
-  const featuredProjects = !error && liveRows?.length
+  const featuredProjects = !error && liveRows
     ? liveRows.map((project) => ({
       id: project.id,
       title: project.title,
@@ -54,7 +24,7 @@ export default async function Home() {
       image: project.image_url || "https://images.unsplash.com/photo-1538300342682-cf57afb97285?auto=format&fit=crop&w=900&q=85",
       live: true,
     }))
-    : projects;
+    : [];
 
   return (
     <main>
@@ -124,7 +94,9 @@ export default async function Home() {
         </div>
 
         <div className="projectGrid">
-          {featuredProjects.map((project) => (
+          {error ? (
+            <div className="emptyProjectState"><h3>Projects are temporarily unavailable.</h3><p>Please try again shortly.</p></div>
+          ) : featuredProjects.length ? featuredProjects.map((project) => (
             <article className="projectCard" key={project.id}>
               <div
                 className="projectImage"
@@ -149,7 +121,9 @@ export default async function Home() {
                 </a>
               </div>
             </article>
-          ))}
+          )) : (
+            <div className="emptyProjectState"><h3>No projects are open for funding yet.</h3><p>Approved community projects will appear here.</p><a className="textLink" href="/register">Start a project →</a></div>
+          )}
         </div>
       </section>
 
