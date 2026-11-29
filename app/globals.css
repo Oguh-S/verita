@@ -60,7 +60,7 @@ a {
   letter-spacing: -1px;
 }
 
-.logo span {
+.logo .brandWord > span {
   color: var(--lime-dark);
 }
 
@@ -3001,8 +3001,8 @@ a {
   letter-spacing: -2px;
 }
 
-.authLogo span,
-.authMobileLogo span {
+.authLogo .brandWord > span,
+.authMobileLogo .brandWord > span {
   color: var(--lime);
 }
 
@@ -3316,7 +3316,7 @@ a {
   margin: 0 12px 55px;
 }
 
-.dashboardLogo span {
+.dashboardLogo .brandWord > span {
   color: var(--lime);
 }
 
@@ -5790,6 +5790,371 @@ a {
   font-size: 13px;
   font-weight: 800;
   text-decoration: none;
+}
+
+/* Shared public header: one aligned brand, navigation and account state. */
+.siteHeader {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.97);
+  border-bottom: 1px solid rgba(25, 35, 28, 0.08);
+  box-shadow: 0 4px 20px rgba(25, 35, 28, 0.035);
+  backdrop-filter: blur(14px);
+}
+
+.siteHeaderInner {
+  position: relative;
+  min-height: 78px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 5vw, 76px);
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) auto minmax(220px, 1fr);
+  align-items: center;
+  gap: 28px;
+}
+
+.siteBrand {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.brandMark {
+  display: block;
+  width: 42px;
+  height: 30px;
+  flex: 0 0 auto;
+}
+
+.siteBrandWord {
+  display: inline-block;
+  font-size: 29px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -1.2px;
+}
+
+.siteBrandWord > span {
+  color: var(--lime-dark);
+}
+
+.logo,
+.authLogo,
+.authMobileLogo,
+.dashboardLogo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  vertical-align: middle;
+}
+
+.brandWord {
+  display: inline-block;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.logo .brandMark,
+.authLogo .brandMark,
+.authMobileLogo .brandMark,
+.dashboardLogo .brandMark {
+  width: 40px;
+  height: 29px;
+}
+
+.logo .brandWord {
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+}
+
+.authLogo .brandWord,
+.authMobileLogo .brandWord {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.dashboardLogo .brandWord {
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+}
+
+.siteNavLinks,
+.siteNavActions {
+  display: flex;
+  align-items: center;
+}
+
+.siteNavLinks {
+  justify-content: center;
+  gap: clamp(18px, 2.5vw, 36px);
+  white-space: nowrap;
+}
+
+.siteNavLinks a,
+.siteLoginLink,
+.siteSignOut {
+  color: #536052;
+  font-size: 14px;
+  font-weight: 650;
+  transition: color 150ms ease;
+}
+
+.siteNavLinks a:hover,
+.siteNavLinks a.active,
+.siteLoginLink:hover,
+.siteSignOut:hover {
+  color: var(--lime-dark);
+}
+
+.siteNavLinks a.active {
+  text-underline-offset: 7px;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.siteNavActions {
+  justify-self: end;
+  justify-content: flex-end;
+  gap: 18px;
+  min-width: 0;
+}
+
+.sitePrimaryLink {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 17px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.sitePrimaryLink:hover {
+  background: var(--deep-green);
+  transform: translateY(-1px);
+}
+
+.siteAccountLink {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+}
+
+.siteAvatar {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(49, 91, 53, 0.18);
+  border-radius: 50%;
+  background: #edf5e6;
+  color: var(--deep-green);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.siteAccountText {
+  display: grid;
+  max-width: 150px;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.siteAccountText small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.siteAccountText strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.siteSignOut {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.siteAuthPlaceholder {
+  width: 120px;
+  height: 38px;
+}
+
+.siteMenuButton,
+.siteMobileMenu {
+  display: none;
+}
+
+.siteHeader a:focus-visible,
+.siteHeader button:focus-visible {
+  outline: 3px solid rgba(117, 173, 53, 0.48);
+  outline-offset: 3px;
+}
+
+/* Shared heading rhythm makes section copy align consistently across pages. */
+.hero h1,
+.aboutHero h1,
+.howHero h1,
+.transparencyHero h1 {
+  text-wrap: balance;
+}
+
+.sectionHeading,
+.transparencySectionHeading {
+  align-items: end;
+}
+
+.aboutSectionHeading h2,
+.howTechnologyHeading h2,
+.transparencySectionHeading h2 {
+  text-wrap: balance;
+}
+
+@media (max-width: 1000px) {
+  .siteHeaderInner {
+    grid-template-columns: minmax(170px, 1fr) auto minmax(170px, 1fr);
+    gap: 16px;
+    padding-inline: 24px;
+  }
+
+  .siteNavLinks {
+    gap: 16px;
+  }
+
+  .siteNavLinks a,
+  .siteLoginLink,
+  .siteSignOut {
+    font-size: 13px;
+  }
+
+  .siteAccountText {
+    max-width: 110px;
+  }
+
+  .siteNavActions {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  .siteHeaderInner {
+    min-height: 68px;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    padding-inline: 19px;
+  }
+
+  .siteBrandWord {
+    font-size: 26px;
+  }
+
+  .brandMark {
+    width: 37px;
+    height: 27px;
+  }
+
+  .siteNavLinks,
+  .siteSignOut,
+  .siteLoginLink,
+  .sitePrimaryLink {
+    display: none;
+  }
+
+  .siteNavActions {
+    grid-column: 2;
+    gap: 10px;
+  }
+
+  .siteAccountLink {
+    max-width: min(44vw, 180px);
+  }
+
+  .siteAccountText {
+    max-width: 105px;
+  }
+
+  .siteMenuButton {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    align-content: center;
+    justify-items: center;
+    gap: 5px;
+    border: 1px solid rgba(25, 35, 28, 0.15);
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  .siteMenuButton span {
+    display: block;
+    width: 17px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--ink);
+  }
+
+  .siteMobileMenu {
+    position: absolute;
+    top: calc(100% - 1px);
+    right: 14px;
+    left: 14px;
+    z-index: 2;
+    display: grid;
+    gap: 2px;
+    padding: 10px;
+    border: 1px solid rgba(25, 35, 28, 0.09);
+    border-radius: 0 0 12px 12px;
+    background: #fff;
+    box-shadow: 0 18px 35px rgba(25, 35, 28, 0.13);
+  }
+
+  .siteMobileMenu a,
+  .siteMobileMenu button {
+    display: block;
+    width: 100%;
+    padding: 12px 13px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    text-align: left;
+  }
+
+  .siteMobileMenu a:hover,
+  .siteMobileMenu a.active,
+  .siteMobileMenu button:hover {
+    background: #f2f6ed;
+    color: var(--deep-green);
+  }
 }
 
 .transparencyHero {

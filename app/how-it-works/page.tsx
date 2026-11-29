@@ -1,5 +1,5 @@
+import BrandMark from "@/components/brand-mark";
 import SiteHeader from "@/components/site-header";
-import BrandLockup from "@/components/brand-lockup";
 export default function HowItWorksPage() {
   return (
     <main>
@@ -243,7 +243,9 @@ export default function HowItWorksPage() {
       <footer className="footer">
         <div className="footerMain">
           <div>
-            <BrandLockup className="logo footerLogo" />
+            <a href="/" className="logo footerLogo">
+              <BrandMark /><span className="brandWord">verita<span>.</span></span>
+            </a>
 
             <p>
               Funding good ideas.<br />

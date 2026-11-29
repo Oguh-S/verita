@@ -5,101 +5,116 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
-import BrandLockup from "@/components/brand-lockup";
+import BrandMark from "@/components/brand-mark";
 
-const links = [
-  { href: "/projects", label: "Explore projects" },
+const navigation = [
+  { href: "/projects", label: "Projects" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/about", label: "About" },
   { href: "/transparency", label: "Transparency" },
 ];
 
+function initials(user: User) {
+  const name = typeof user.user_metadata?.full_name === "string"
+    ? user.user_metadata.full_name
+    : user.email || "Verita user";
+  return name.split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+}
+
 export default function SiteHeader() {
-  const [user, setUser] = useState<User | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [authReady, setAuthReady] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [ready, setReady] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    let active = true;
     if (!supabase) {
-      setAuthReady(true);
+      setReady(true);
       return;
     }
+
+    let active = true;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
       setUser(session?.user ?? null);
-      setAuthReady(true);
+      setReady(true);
     });
-    void supabase.auth.getUser().then(({ data, error }) => {
-      if (!active) return;
-      setUser(error ? null : data.user);
-      setAuthReady(true);
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (active && !error) {
+        setUser(data.session?.user ?? null);
+        setReady(true);
+      } else if (active) {
+        setReady(true);
+      }
     });
+
     return () => {
       active = false;
       subscription.unsubscribe();
     };
   }, []);
 
-  const activeLink = (href: string) =>
-    href === "/projects" ? pathname === href || pathname.startsWith("/projects/") : pathname === href;
+  useEffect(() => setMenuOpen(false), [pathname]);
 
   async function signOut() {
-    if (!supabase) return;
-    await supabase.auth.signOut({ scope: "local" });
+    if (supabase) {
+      const { error } = await supabase.auth.signOut();
+      if (error) return;
+    }
     setUser(null);
     setMenuOpen(false);
     router.refresh();
+    router.push("/");
   }
 
-  const displayName = String(user?.user_metadata?.full_name || user?.email || "");
-  const initials = displayName ? displayName.trim().slice(0, 1).toUpperCase() : "U";
+  const accountLabel = user?.user_metadata?.full_name || user?.email || "Your account";
+  const isActive = (href: string) => href === "/projects"
+    ? pathname === "/projects" || pathname.startsWith("/projects/")
+    : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className={"navbar siteNavbar" + (menuOpen ? " mobileMenuOpen" : "")}>
-      <BrandLockup className="logo siteBrand" />
-      <nav className="navLinks siteNavLinks" aria-label="Main navigation">
-        {links.map((link) => (
-          <Link
-            href={link.href}
-            key={link.href}
-            aria-current={activeLink(link.href) ? "page" : undefined}
-            onClick={() => setMenuOpen(false)}
-          >
-            {link.label}
-          </Link>
-        ))}
-        {!user && <Link href="/register" className="siteMobileJoin" onClick={() => setMenuOpen(false)}>Get involved ↗</Link>}
-      </nav>
-      <div className="navActions siteNavActions">
-        {user ? (
-          <div className="siteSignedInActions">
-            <Link href="/dashboard" className="siteDashboardLink" aria-label={"Open dashboard for " + displayName}>
-              <span className="siteUserAvatar" aria-hidden="true">{initials}</span>
-              <span className="siteDashboardLabel">Dashboard</span>
+    <header className="siteHeader">
+      <nav className="siteHeaderInner" aria-label="Main navigation">
+        <Link className="siteBrand" href="/" aria-label="Verita home">
+          <BrandMark />
+          <span className="siteBrandWord">verita<span>.</span></span>
+        </Link>
+
+        <div className="siteNavLinks">
+          {navigation.map((item) => (
+            <Link key={item.href} href={item.href} className={isActive(item.href) ? "active" : undefined} aria-current={isActive(item.href) ? "page" : undefined}>
+              {item.label}
             </Link>
-            <button type="button" className="siteSignOutButton" onClick={() => void signOut()}>Sign out</button>
-          </div>
-        ) : authReady ? (
-          <>
-            <Link href="/login" className="loginButton">Log in</Link>
-            <Link href="/register" className="navButton">Get involved <span aria-hidden="true">↗</span></Link>
-          </>
-        ) : (
-          <span className="siteAuthPlaceholder" aria-hidden="true" />
-        )}
-        <button
-          className="siteMenuToggle"
-          type="button"
-          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span /><span /><span />
-        </button>
-      </div>
+          ))}
+        </div>
+
+        <div className="siteNavActions">
+          {!ready ? <span className="siteAuthPlaceholder" aria-label="Checking sign in status" /> : user ? (
+            <>
+              <Link href="/dashboard" className="siteAccountLink">
+                <span className="siteAvatar" aria-hidden="true">{initials(user)}</span>
+                <span className="siteAccountText"><small>Signed in</small><strong>{accountLabel}</strong></span>
+              </Link>
+              <button type="button" className="siteSignOut" onClick={signOut}>Sign out</button>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="siteLoginLink">Log in</Link>
+              <Link href="/register" className="sitePrimaryLink">Get involved <span aria-hidden="true">↗</span></Link>
+            </>
+          )}
+          <button className="siteMenuButton" type="button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+            <span /> <span />
+          </button>
+        </div>
+
+        {menuOpen && <div className="siteMobileMenu">
+          {navigation.map((item) => <Link key={item.href} href={item.href} className={isActive(item.href) ? "active" : undefined}>{item.label}</Link>)}
+          {ready && (user ? <><Link href="/dashboard">Dashboard · {accountLabel}</Link><button type="button" onClick={signOut}>Sign out</button></> : <><Link href="/login">Log in</Link><Link href="/register">Get involved ↗</Link></>)}
+        </div>}
+      </nav>
     </header>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
-import BrandLockup from "@/components/brand-lockup";
-
+import BrandMark from "@/components/brand-mark";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -109,7 +108,7 @@ export default function DashboardLayout({
 }>) {
   const pathname = usePathname();
   const router = useRouter();
-  const { role, loading, displayName, email } = useDashboardRole();
+  const { role, loading } = useDashboardRole();
 
   const currentRole = roleDetails[role];
   const navigation = navigationByRole[role];
@@ -148,7 +147,9 @@ export default function DashboardLayout({
   return (
     <main className="dashboardLayout">
       <aside className="dashboardSidebar">
-        <BrandLockup className="dashboardLogo" />
+        <Link href="/" className="dashboardLogo">
+          <BrandMark /><span className="brandWord">verita<span>.</span></span>
+        </Link>
 
         <div className="sidebarLabel">WORKSPACE</div>
 
@@ -210,9 +211,7 @@ export default function DashboardLayout({
           <span className="dashboardBreadcrumb">
             Workspace / {currentTitle}
           </span>
-          <span className="networkBadge" aria-label="Solana Devnet testing only">SOLANA DEVNET · TEST SOL</span>
 
-          <span className="networkBadge" aria-label="Solana Devnet testing only">SOLANA DEVNET · TEST SOL</span>
           <div className="dashboardTopActions">
             <button
               className="notificationButton"
@@ -224,12 +223,12 @@ export default function DashboardLayout({
 
             <div className="dashboardUser">
               <div className="userAvatar">
-                {(displayName || email || currentRole.initial).slice(0, 1).toUpperCase()}
+                {currentRole.initial}
               </div>
 
               <div>
-                <strong>{displayName || currentRole.name}</strong>
-                <small>{email || currentRole.description}</small>
+                <strong>Welcome {currentRole.name}</strong>
+                <small>{currentRole.description}</small>
               </div>
             </div>
           </div>

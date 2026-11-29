@@ -1,11 +1,13 @@
-import BrandLockup from "@/components/brand-lockup";
+import BrandMark from "@/components/brand-mark";
 import Link from "next/link";
 
 export default function ForgotPasswordPage() {
   return (
     <main className="authPage">
       <section className="authVisual">
-        <BrandLockup className="authLogo" />
+        <Link href="/" className="authLogo">
+          <BrandMark /><span className="brandWord">verita<span>.</span></span>
+        </Link>
 
         <div className="authVisualContent">
           <span className="authEyebrow">WE'VE GOT YOU</span>
@@ -27,7 +29,9 @@ export default function ForgotPasswordPage() {
 
       <section className="authFormSection">
         <div className="authFormWrapper">
-          <BrandLockup className="authMobileLogo" />
+          <Link href="/" className="authMobileLogo">
+            <BrandMark /><span className="brandWord">verita<span>.</span></span>
+          </Link>
 
           <span className="authEyebrow">ACCOUNT RECOVERY</span>
 

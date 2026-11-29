@@ -1,6 +1,5 @@
 "use client";
-import BrandLockup from "@/components/brand-lockup";
-
+import BrandMark from "@/components/brand-mark";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -52,7 +51,7 @@ export default function AdminLoginPage() {
   return (
     <main className="authPage">
       <section className="authVisual">
-        <BrandLockup className="authLogo" />
+        <Link href="/" className="authLogo"><BrandMark /><span className="brandWord">verita<span>.</span></span></Link>
         <div className="authVisualContent">
           <span className="authEyebrow">VERITA PLATFORM TEAM</span>
           <h1>Keep funding <span>accountable.</span></h1>
@@ -63,7 +62,7 @@ export default function AdminLoginPage() {
 
       <section className="authFormSection">
         <div className="authFormWrapper">
-          <BrandLockup className="authMobileLogo" />
+          <Link href="/" className="authMobileLogo"><BrandMark /><span className="brandWord">verita<span>.</span></span></Link>
           <span className="authEyebrow">ADMINISTRATOR ACCESS</span>
           <h2>Admin login</h2>
           <p className="authSubtitle">Use the email and password for your approved admin account.</p>
@@ -89,4 +88,3 @@ export default function AdminLoginPage() {
     </main>
   );
 }
-

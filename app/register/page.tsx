@@ -1,7 +1,5 @@
 "use client";
-import BrandLockup from "@/components/brand-lockup";
-
-
+import BrandMark from "@/components/brand-mark";
 import { useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -31,7 +29,9 @@ export default function RegisterPage() {
   return (
     <main className="authPage">
       <section className="authVisual">
-        <BrandLockup className="authLogo" />
+        <Link href="/" className="authLogo">
+          <BrandMark /><span className="brandWord">verita<span>.</span></span>
+        </Link>
 
         <div className="authVisualContent">
           <span className="authEyebrow">BE PART OF THE CHANGE</span>
@@ -53,7 +53,9 @@ export default function RegisterPage() {
 
       <section className="authFormSection registerFormSection">
         <div className="authFormWrapper">
-          <BrandLockup className="authMobileLogo" />
+          <Link href="/" className="authMobileLogo">
+            <BrandMark /><span className="brandWord">verita<span>.</span></span>
+          </Link>
 
           <span className="authEyebrow">CREATE YOUR ACCOUNT</span>
 
