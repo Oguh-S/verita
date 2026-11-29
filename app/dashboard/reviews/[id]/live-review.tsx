@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 type Project = { id: string; title: string; category: string; short_description: string; description: string; location: string; funding_goal_lamports: number; status: string; creator_id: string };
 type Evidence = { id: string; title: string | null; kind: string; source_url: string | null; storage_path: string | null; content: string | null };
 type Milestone = { sequence: number; title: string; description: string; amount_lamports: number; status: string };
-type Assessment = { report: { demo_only?: boolean; summary?: string; risk_level?: string; recommendation?: string; findings?: Array<{ title?: string; detail?: string; status?: string }> } | null; supporting_sources: Array<{ title?: string; url?: string }> | null; created_at: string };
+type Assessment = { report: { summary?: string; risk_level?: string; recommendation?: string; findings?: Array<{ title?: string; detail?: string; status?: string }> } | null; supporting_sources: Array<{ title?: string; url?: string }> | null; created_at: string };
 type Decision = "approved" | "changes_requested" | "rejected";
 
 export default function LiveProjectReview({ projectId }: { projectId: string }) {

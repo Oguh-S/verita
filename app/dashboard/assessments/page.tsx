@@ -8,7 +8,7 @@ type Assessment = {
   id: string;
   created_at: string;
   status: string;
-  report: { demo_only?: boolean; summary?: string; risk_level?: string; recommendation?: string; findings?: Array<{ title?: string; detail?: string }> } | null;
+  report: { summary?: string; risk_level?: string; recommendation?: string; findings?: Array<{ title?: string; detail?: string }> } | null;
   supporting_sources: Array<{ title?: string; url?: string }> | null;
   project: { id: string; title: string; category: string; status: string } | null;
 };

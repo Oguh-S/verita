@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 type Source = { url?: string; title?: string };
 type Report = {
   summary?: string;
-  demo_only?: boolean;
+
   organization_background?: string;
   evidence_supporting_proposal?: string[];
   missing_information?: string[];
@@ -65,7 +65,7 @@ export default function AssessmentRunner({ projectId }: { projectId: string }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Assessment could not be completed.");
       await loadLatest();
-      setMessage(result.demoFallback ? "Live AI providers were unavailable. A clearly labeled sample report was saved for demonstration only." : "Assessment saved. Treat its findings as prompts for human review.");
+      setMessage("Assessment saved. Treat its findings as prompts for human review.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Assessment could not be completed.");
     } finally {
@@ -84,7 +84,6 @@ export default function AssessmentRunner({ projectId }: { projectId: string }) {
       </div>
       {report ? (
         <div>
-          {report.demo_only && <p role="note"><strong>DEMO SAMPLE — NOT GENERATED FROM THIS PROJECT</strong></p>}
           <p><strong>Risk level:</strong> {report.risk_level || "Not stated"}</p>
           <p>{report.summary || "No summary was returned."}</p>
           {report.organization_background && <p><strong>Organization background:</strong> {report.organization_background}</p>}

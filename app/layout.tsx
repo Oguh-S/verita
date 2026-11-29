@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Verita | Transparent Community Funding",
   description:
     "Fund meaningful projects with transparent contributions, milestone approvals and secure Solana escrow.",
+  icons: { icon: "/icon.png", shortcut: "/icon.png", apple: "/icon.png" },
 };
 
 export default function RootLayout({
@@ -14,7 +15,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body>
         <DashboardRoleProvider>
           {children}

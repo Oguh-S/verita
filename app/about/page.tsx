@@ -1,24 +1,10 @@
+import SiteHeader from "@/components/site-header";
 import BrandLockup from "@/components/brand-lockup";
 export default function AboutPage() {
   return (
     <main>
       {/* NAVIGATION */}
-      <nav className="navbar">
-        <BrandLockup className="logo" />
-
-        <div className="navLinks">
-          <a href="/about">About</a>
-          <a href="/projects">Explore projects</a>
-          <a href="/how-it-works">How it works</a>
-        </div>
-
-        <div className="navActions">
-          <a href="/login" className="loginButton">Log in</a>
-          <a href="/register" className="navButton">
-            Get involved ↗
-          </a>
-        </div>
-      </nav>
+      <SiteHeader />
 
       {/* ABOUT HERO */}
       <section className="aboutHero">
